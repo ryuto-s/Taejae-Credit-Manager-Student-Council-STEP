@@ -8,3 +8,6 @@ In addition, some students complain that academic advisors do not support for so
 
 ## Recourses
 You can access to Taejae University website and its academic catalog. Courses descriptions are mainly on it.
+
+## Goal
+Implement this type of system in English, Japanese, Korean and hopefully Chinese. The original ver. is in Japanese so after improvement, it is needed to translate languages.
