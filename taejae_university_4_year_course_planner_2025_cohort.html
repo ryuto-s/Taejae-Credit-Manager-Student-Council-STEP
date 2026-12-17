@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taejae University 4-Year Course Planner (2025 Cohort)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-[#3b1d6e] via-[#4b2884] to-[#0f766e] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center font-bold text-lg tracking-tight border border-white/20">
+          TJ
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Taejae University 4年間履修計画シミュレーター</h1>
+          <p class="text-xs text-purple-100/90">2025年度入学者 Academic Catalog &amp; 2026 Syllabus 準拠（卒業要件 120単位 + Capstone）</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAutoFill" class="px-3 py-1.5 rounded-lg bg-[#00a88f] hover:bg-[#008f7a] text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+          モデルプラン自動生成
+        </button>
+        <button id="btnExportCSV" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium border border-white/20 transition cursor-pointer">
+          CSV出力 (Excel用)
+        </button>
+        <button id="btnExportJSON" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium border border-white/20 transition cursor-pointer">
+          JSON保存
+        </button>
+        <label class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium border border-white/20 transition cursor-pointer">
+          JSON読込
+          <input id="inputImportJSON" type="file" accept=".json" class="hidden">
+        </label>
+        <button id="btnClearPlan" class="px-3 py-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white text-xs font-medium transition cursor-pointer">
+          リセット
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-5 flex-1 flex flex-col gap-5">
+
+    <!-- Track Configuration & Graduation Summary Bar -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Degree Config -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="selectPrimaryMajor" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">主専攻 (Primary Major)</label>
+            <select id="selectPrimaryMajor" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-600">
+              <option value="DA">Data Science &amp; AI (DA)</option>
+              <option value="HS">Humanities &amp; Social Sciences (HS)</option>
+              <option value="NS">Natural Sciences (NS)</option>
+              <option value="BI">Business Innovation (BI)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectSecondaryType" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">副専攻 / 第2専攻</label>
+            <select id="selectSecondaryType" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-600">
+              <option value="none">なし (一般選択のみ)</option>
+              <option value="minor">Minor (16単位)</option>
+              <option value="double">Double Major (28単位)</option>
+            </select>
+          </div>
+          <div id="secondaryMajorWrap" class="opacity-50 pointer-events-none">
+            <label for="selectSecondaryMajor" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">対象専攻</label>
+            <select id="selectSecondaryMajor" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-600">
+              <option value="BI">Business Innovation (BI)</option>
+              <option value="HS">Humanities &amp; Social Sciences (HS)</option>
+              <option value="NS">Natural Sciences (NS)</option>
+              <option value="DA">Data Science &amp; AI (DA)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- KPI Progress Pills -->
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5" id="kpiGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Warnings Banner -->
+      <div id="warningsBanner" class="hidden mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Main Workspace: Left Catalog + Right 8-Semester Planner -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Sidebar: Course Catalog & Requirements Audit -->
+      <aside class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden xl:sticky xl:top-20 xl:max-h-[calc(100vh-6.5rem)]">
+        <!-- Sidebar Tabs -->
+        <div class="flex border-b border-slate-200 bg-slate-50/70">
+          <button id="tabCatalog" class="flex-1 py-2.5 text-xs font-semibold text-[#4b2884] border-b-2 border-[#4b2884] bg-white cursor-pointer">
+            コース一覧 &amp; 追加
+          </button>
+          <button id="tabAudit" class="flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent cursor-pointer">
+            卒業要件チェック詳細
+          </button>
+          <button id="tabAnalytics" class="flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent cursor-pointer">
+            単位推移グラフ
+          </button>
+        </div>
+
+        <!-- Panel 1: Course Catalog -->
+        <div id="panelCatalog" class="flex flex-col flex-1 overflow-hidden">
+          <div class="p-3 border-b border-slate-200 space-y-2.5 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-500">追加先学期:</span>
+              <select id="selectTargetSemester" class="flex-1 rounded-lg border border-purple-300 bg-purple-50/60 px-2 py-1 text-xs font-semibold text-[#4b2884] focus:outline-none focus:ring-2 focus:ring-purple-600">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <input id="inputSearch" type="text" placeholder="コースコード・科目名・教員名で検索 (例: DA321, AI)" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-600">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-500">開講期 (自動連動):</span>
+              <select id="filterSemester" class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-[11px] bg-white">
+                <option value="all">全開講期</option>
+                <option value="Fall">Fall 開講 (秋・春秋)</option>
+                <option value="Spring">Spring 開講 (春・春秋)</option>
+                <option value="Both">春秋 両方のみ</option>
+                <option value="Catalog">Catalogのみ</option>
+                <option value="Biannual">隔年開講 / 2年に1度可能性</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-semibold text-slate-500">カテゴリ (複数選択可)</span>
+                <button type="button" id="btnClearCatFilter" class="text-[10px] text-purple-700 hover:underline cursor-pointer">すべて</button>
+              </div>
+              <div id="filterCategoryPills" class="flex flex-wrap gap-1"></div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-semibold text-slate-500">推奨学年 (複数選択可)</span>
+                <button type="button" id="btnClearGradeFilter" class="text-[10px] text-purple-700 hover:underline cursor-pointer">すべて</button>
+              </div>
+              <div id="filterGradePills" class="flex flex-wrap gap-1"></div>
+            </div>
+            <!-- Quick MOOC Add Button -->
+            <button id="btnOpenMoocModal" class="w-full py-1.5 px-3 rounded-lg border border-dashed border-teal-500 text-teal-700 bg-teal-50/50 hover:bg-teal-50 text-xs font-semibold transition cursor-pointer">
+              + MOOC (Coursera) 単位を追加する (最大12単位)
+            </button>
+          </div>
+
+          <div id="catalogList" class="p-3 space-y-2 overflow-y-auto custom-scroll flex-1 max-h-[540px] xl:max-h-none">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Panel 2: Requirements Audit -->
+        <div id="panelAudit" class="hidden p-4 space-y-4 overflow-y-auto custom-scroll flex-1 max-h-[680px] xl:max-h-none">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Panel 3: Analytics Chart -->
+        <div id="panelAnalytics" class="hidden p-4 space-y-4 overflow-y-auto custom-scroll flex-1">
+          <div>
+            <h3 class="text-xs font-bold text-slate-700 mb-1">学期別 取得単位推移（カテゴリ内訳）</h3>
+            <p class="text-[11px] text-slate-500 mb-3">各学期の履修負荷と卒業要件カテゴリのバランスを確認できます。</p>
+            <div class="relative h-72 w-full">
+              <canvas id="creditsChart"></canvas>
+            </div>
+          </div>
+          <div id="analyticsSummary" class="grid grid-cols-2 gap-2.5 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Area: Wishlist + 4-Year (8-Semester) Grid -->
+      <section class="xl:col-span-8 space-y-4">
+        <!-- Wishlist / Staging Area (Unassigned Courses) -->
+        <div id="wishlistCard" class="bg-white rounded-xl border-2 border-dashed border-amber-300 shadow-sm overflow-hidden transition">
+          <div class="px-4 py-2.5 bg-amber-50/80 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">仮リスト</span>
+              <h2 class="text-xs sm:text-sm font-bold text-amber-950">取りたい授業リスト（学年未定の候補置き場）</h2>
+              <span id="wishlistStats" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">0科目 / 0単位</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-lg border border-amber-300 bg-white overflow-hidden">
+                <button type="button" id="btnWishViewList" class="px-2 py-1 text-[11px] font-semibold cursor-pointer bg-amber-500 text-white">リスト</button>
+                <button type="button" id="btnWishViewTimetable" class="px-2 py-1 text-[11px] font-semibold cursor-pointer text-amber-900 hover:bg-amber-50">推奨タイムテーブル</button>
+              </div>
+              <button type="button" id="btnWishAutoAssign" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer bg-[#4b2884] text-white hover:bg-[#3b1d6e]">
+                推奨学期へ一括配置
+              </button>
+              <button type="button" id="btnToggleWishlistTarget" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition bg-white border border-amber-400 text-amber-900 hover:bg-amber-100">
+                + まずここに入れるモード
+              </button>
+            </div>
+          </div>
+          <div id="wishlistGrid" class="p-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <!-- Wishlist items rendered by JS -->
+          </div>
+          <div id="wishlistTimetable" class="hidden p-3">
+            <!-- Recommended semester timetable preview rendered by JS -->
+          </div>
+        </div>
+
+        <div id="semesterGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 8 Semester Cards rendered by JS -->
+        </div>
+
+        <!-- Capstone Project Tracker Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#4b2884]"></span>
+                Capstone Project (4年次 必修・0単位 / 卒業要件)
+              </h2>
+              <p class="text-xs text-slate-500">4年次の1年間を通じて実施する非コース形式の卒業研究プロジェクト（合格基準: 70/100点以上）</p>
+            </div>
+            <span id="capstoneStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+              未完了 (0/3 ステップ)
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" id="capStep1" class="mt-0.5 rounded text-purple-700 focus:ring-purple-600">
+              <div>
+                <div class="font-semibold text-slate-800">1. 4th Year Fall (9〜12月)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">11月: 計画書(約2p)提出 / 12月: 指導教員決定</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" id="capStep2" class="mt-0.5 rounded text-purple-700 focus:ring-purple-600">
+              <div>
+                <div class="font-semibold text-slate-800">2. 4th Year Winter (1〜2月)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">プロジェクト本格始動・研究/制作</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" id="capStep3" class="mt-0.5 rounded text-purple-700 focus:ring-purple-600">
+              <div>
+                <div class="font-semibold text-slate-800">3. 4th Year Spring (3〜6月)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">5月初旬: 最終成果物提出 / 審査70点以上で合格</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Course Detail Modal -->
+  <div id="courseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-3">
+        <div>
+          <div id="modalCourseBadges" class="flex flex-wrap gap-1.5 mb-1.5"></div>
+          <h3 id="modalCourseTitle" class="text-base font-bold text-slate-900"></h3>
+        </div>
+        <button id="btnCloseCourseModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="modalCourseBody" class="p-5 space-y-3 text-xs text-slate-700 max-h-[70vh] overflow-y-auto custom-scroll">
+        <!-- Populated by JS -->
+      </div>
+      <div id="modalCourseFooter" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MOOC Add Modal -->
+  <div id="moocModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 bg-teal-50 border-b border-teal-200 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-teal-900">MOOC (Coursera) 認定単位の追加</h3>
+        <button id="btnCloseMoocModal" class="text-teal-700 hover:text-teal-900 text-lg font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <form id="moocForm" class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600 leading-relaxed">
+          承認されたCourseraコースは1学期最大<strong>6単位</strong>、在学中合計最大<strong>12単位</strong>まで一般選択単位として認定されます（原則、最終学期・4年次Springは不可）。
+        </p>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">追加先学期</label>
+          <select id="moocSemester" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">コース名 (Coursera)</label>
+          <input id="moocTitle" type="text" required placeholder="例: Machine Learning Specialization" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">学習時間 / 認定単位数</label>
+          <select id="moocCredits" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+            <option value="1">15時間以上 → 1単位</option>
+            <option value="2">30時間以上 → 2単位</option>
+            <option value="3" selected>45時間以上 → 3単位</option>
+            <option value="4">60時間以上 → 4単位</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelMooc" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold cursor-pointer">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. GROUNDED COURSE DATABASE (2025 Academic Catalog + 2026 Spring/Fall Syllabus)
+  // =========================================================================
+  const SEMESTERS = [
+    { id: 'Y1F', label: '1st Year Fall', short: '1年 秋', grade: 1, term: 'Fall' },
+    { id: 'Y1S', label: '1st Year Spring', short: '1年 春', grade: 1, term: 'Spring' },
+    { id: 'Y2F', label: '2nd Year Fall', short: '2年 秋', grade: 2, term: 'Fall' },
+    { id: 'Y2S', label: '2nd Year Spring', short: '2年 春', grade: 2, term: 'Spring' },
+    { id: 'Y3F', label: '3rd Year Fall', short: '3年 秋', grade: 3, term: 'Fall' },
+    { id: 'Y3S', label: '3rd Year Spring', short: '3年 春', grade: 3, term: 'Spring' },
+    { id: 'Y4F', label: '4th Year Fall', short: '4年 秋', grade: 4, term: 'Fall' },
+    { id: 'Y4S', label: '4th Year Spring', short: '4年 春', grade: 4, term: 'Spring' }
+  ];
+
+  const MAJOR_NAMES = {
+    HS: 'Humanities & Social Sciences',
+    NS: 'Natural Sciences',
+    DA: 'Data Science and Artificial Intelligence',
+    BI: 'Business Innovation'
+  };
+
+  const COURSES = [
+    // --- Innovation Foundation: Required (24 cr) ---
+    { id: 'IF101', title: 'Critical and Rational Thinking', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Fall'], recGrade: 1, prereq: [], syllabus: '2026 Fall: Sec 01-04 (Steven George Justice, David Aaron Hazard)', desc: '論理的思考と批判的思考の実践。情報の信頼性評価、誤謬の検出、自己の判断の内省的分析を学ぶ。' },
+    { id: 'IF113', title: 'Creative Problem Solving (旧 IF102)', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-03 (Steven George Justice, Catherine U Huh)', desc: '創造的思考法を用いた問題解決。アイデア創出手法を学び、学期を通じたプロジェクトで実践する。' },
+    { id: 'IF103', title: 'Diversity, Empathy, and Global Citizenship', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Fall'], recGrade: 1, prereq: [], syllabus: '2026 Fall: Sec 01-04 (Helen Lee, James Gordon Johnson III)', desc: '異文化理解と共感力、グローバル市民としての基礎知識を養い、多様な視点から地球規模の課題を分析する。' },
+    { id: 'IF111', title: 'Empowered Learning (旧 IF104)', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Fall'], recGrade: 1, prereq: [], syllabus: '2026 Fall: Sec 01-04 (Steven Bond Shirley, James Gordon Johnson III)', desc: '好奇心・興味・自己主導型学習の相互作用を探究し、AIを活用した学習戦略や生涯成長の基盤を築く。' },
+    { id: 'IF112', title: 'Rhetoric and Persuasion (旧 IF105)', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Fall'], recGrade: 1, prereq: [], syllabus: '2026 Fall: Sec 01-03 (Minsoo Kang, Jisoo Hyun)', desc: '説得力のある文章・口頭コミュニケーションの技法、論理的議論の構築、アクティブ・リスニングを訓練する。' },
+    { id: 'IF106', title: 'Sustainability and Equity', credits: 4, cat: 'IF_REQ', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-03 (James Gordon Johnson III)', desc: '科学的アプローチを国連SDGsなどの持続可能性課題に適用し、生物学・社会科学等を横断して解決策を考案する。' },
+
+    // --- Innovation Foundation: Elective (8 cr required) ---
+    { id: 'IF114', title: 'Creativity Across Cultures (旧 IF107 Data Analysis & Storytelling)', credits: 4, cat: 'IF_ELEC', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring (IF107): Sec 01-02 (Catherine U Huh)', desc: '文学・芸術・映画・インタラクティブメディアなど多文化のマルチモーダル表現を分析し、自身の創造的発信力を高める。' },
+    { id: 'IF108', title: 'Judgment and Decision Making', credits: 4, cat: 'IF_ELEC', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-02 (David Aaron Hazard)', desc: '人間の判断と意思決定の主要理論、認知バイアス、実社会での選択や倫理的判断をケーススタディで学ぶ。' },
+    { id: 'IF109', title: 'Leadership and Collaboration', credits: 4, cat: 'IF_ELEC', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-02 (Helen Lee)', desc: '多文化環境におけるリーダーシップ理論、EI（心の知能指数）、グロースマインドセットと協働の技法を学ぶ。' },
+    { id: 'IF110', title: 'Navigating Social Systems', credits: 4, cat: 'IF_ELEC', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-02 (Steven Bond Shirley)', desc: '社会学・社会心理学の視点から社会システムと個人の役割を分析し、社会構造内の課題解決に取り組む。' },
+
+    // --- Language & Certifications ---
+    { id: 'SL601', title: 'Second Language: Korean (TOPIK I Lv.2)', credits: 1, cat: 'LANG', majors: [], offered: ['Fall', 'Spring'], recGrade: 1, prereq: [], syllabus: '資格認定科目（登録と同学期に証明書提出）', desc: '韓国語（TOPIK I Level 2以上）。母語と英語を除く2言語の取得が卒業要件。' },
+    { id: 'SL602', title: 'Second Language: Japanese (JLPT N5)', credits: 1, cat: 'LANG', majors: [], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: '資格認定科目（登録と同学期に証明書提出）', desc: '日本語（JLPT N5以上）。母語と英語を除く2言語の取得が卒業要件。' },
+    { id: 'SL603', title: 'Second Language: Chinese (HSK/HSKK Lv.2)', credits: 1, cat: 'LANG', majors: [], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: '資格認定科目（登録と同学期に証明書提出）', desc: '中国語（HSK/HSKK Level 2 / Beginner以上）。母語と英語を除く2言語の取得が卒業要件。' },
+    { id: 'SL604', title: 'Second Language: Russian (TORFL A1)', credits: 1, cat: 'LANG', majors: [], offered: ['Fall', 'Spring'], recGrade: 3, prereq: [], syllabus: '資格認定科目（登録と同学期に証明書提出）', desc: 'ロシア語（TORFL Elementary A1以上）。母語と英語を除く2言語の取得が卒業要件。' },
+    { id: 'CL601', title: 'Computer Language (資格認定)', credits: 1, cat: 'CERT', majors: [], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: '一般選択1単位（Python Institute, AWS, Azure, GCP, Oracle等）', desc: 'プログラミング言語やクラウド等の認定資格提出により一般選択1単位を付与（卒業必須ではない）。' },
+
+    // --- Major: Humanities & Social Sciences (HS) ---
+    { id: 'HS200', title: 'Perspectives on Humans and Society', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01-02 (Tariq Ali Mir, David Aaron Hazard)', desc: '哲学・文学・芸術・社会科学を統合し、人間性や意識、自由・正義・民主主義などの社会概念を考察する基礎科目。' },
+    { id: 'HS211', title: 'Global History I', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Tariq Ali Mir)', desc: '西洋植民地主義以前から交易・帝国・知的交流で結びついていた前近代のグローバルヒストリーを探究する。' },
+    { id: 'HS212', title: 'Global Narratives', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (David Aaron Hazard)', desc: '文学・映画・デジタルメディア・ゲームなど世界中の物語を比較分析し、英雄像や道徳観、ナショナリズムを探る。' },
+    { id: 'HS221', title: 'Domestic and International Politics', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Jeongseok Lee)', desc: '政治体制の比較、民主主義制度における政治アクターの役割、国際政治のメカニズムを3部構成で学ぶ。' },
+    { id: 'HS311', title: 'Global History II', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Tariq Ali Mir)', desc: '1500年以降の近代世界の形成を、征服・分類・商業・宇宙観の交差から批判的に分析する。' },
+    { id: 'HS312', title: 'Literary and Cultural Connections', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Helen Lee)', desc: '世界各地域の文学作品と文学理論を通じて、表現形式と意味、文化的アイデンティティの関わりを深める。' },
+    { id: 'HS313', title: 'Creative Digital Humanities', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Helen Lee)', desc: 'プログラミングやデジタル技術と創作・デザインを融合し、デジタル・ストーリーテリングの実践プロジェクトを行う。' },
+    { id: 'HS314', title: 'Global Philosophy', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Tariq Ali Mir)', desc: '西欧中心主義を超えた世界各地の多様な哲学伝統・思想を探究するセミナー。' },
+    { id: 'HS321', title: 'Domestic Problems and Social Changes', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Jeongseok Lee)', desc: '国内の社会課題に対する政府・ステークホルダーの役割と、公共政策の立案・実施・評価をケーススタディで学ぶ。' },
+    { id: 'HS322', title: 'Global Challenges and Governance', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Jeongseok Lee)', desc: '気候変動・貧困・紛争・人権などの地球規模課題と、国際機関・NGO・市民社会によるガバナンスを分析する。' },
+    { id: 'HS411', title: 'Humanities Special Seminar I', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall', 'Spring'], recGrade: 4, prereq: [], syllabus: '2026 Fall (4th) & 2026 Spring (3rd): Tariq Ali Mir', desc: '教員の専門性と学生の関心に応じて毎年テーマが更新される人文学の高度特論セミナー。' },
+    { id: 'HS412', title: 'Humanities Special Seminar II', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: '文化研究・文学分析・哲学・歴史などの高度な学際的テーマを扱う人文学特論セミナーII。' },
+    { id: 'HS421', title: 'Social Science Special Seminar I', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Jeongseok Lee)', desc: '社会のダイナミズムと人間行動に関する先端トピックを扱う社会科学の高度特論セミナー。' },
+    { id: 'HS422', title: 'Social Science Special Seminar II', credits: 4, cat: 'MAJOR', majors: ['HS'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: '社会科学の進化する課題に研究プロジェクトや協働作業を通じて取り組む特論セミナーII。' },
+
+    // --- Major: Natural Sciences (NS) ---
+    { id: 'NS200', title: 'Physics in the Modern Society', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01-02 (Lauren Carrington Mayer, Mijung Lee)', desc: '古典力学・エネルギー・熱力学・量子力学・相対論を理論とプログラミング・シミュレーションで学ぶ基礎物理学。' },
+    { id: 'NS202', title: 'Chemical Principles', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Mijung Lee)', desc: '物質の構造と変化を分子・原子レベルで理解し、物理・地球科学・生物学との繋がりを実験設計や仮想実験で学ぶ。' },
+    { id: 'NS221', title: 'Life Science', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Lisa Alexandra Warden)', desc: '細胞構造・遺伝・進化・生態系から医学・バイオ・環境保全への応用までを網羅する生命科学の基礎。' },
+    { id: 'NS311', title: 'Energy Transformation and Rates', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Mijung Lee)', desc: '熱力学法則、エネルギー変換、化学平衡、反応速度、触媒作用を物理・化学・生物の横断的視点から学ぶ。' },
+    { id: 'NS312', title: 'Electronics and Optics for Future Solutions', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Mijung Lee)', desc: 'エレクトロニクスと光学の原理を通信・エネルギー・医療などの次世代課題解決へ応用するシステム設計科目。' },
+    { id: 'NS322', title: 'Genetics and Biotechnology', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Lisa Alexandra Warden)', desc: 'メンデル遺伝学から分子遺伝学、現代バイオテクノロジーまでを仮想ラボやケースプロジェクトで学ぶ。' },
+    { id: 'NS331', title: 'Integrated Earth Systems and Dynamics', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Lisa Alexandra Warden)', desc: '地質・気象・水文・生物地球化学の相互作用として地球システムを捉え、気候変動や資源管理を解析する。' },
+    { id: 'NS332', title: 'Ecology and Environmental Sustainability', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Lisa Alexandra Warden)', desc: '個体群・群集・生態系の動態や物質循環をデータ分析で探究し、自然資源の持続的管理を学ぶ。' },
+    { id: 'NS411', title: 'Quantum and Nano Frontiers for Net Zero', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: '量子物理とナノサイエンスをクリーンエネルギー発電・貯蔵・炭素管理などのネットゼロ技術へ結びつける上級科目。' },
+    { id: 'NS421', title: 'Molecular Processes in Living Systems', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Lisa Alexandra Warden)', desc: '生化学と分子生物学の観点からDNA・RNA・タンパク質の動的相互作用、代謝、遺伝子発現、シグナル伝達を学ぶ。' },
+    { id: 'NS422', title: 'Neuroimmune System', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Lauren Carrington Mayer)', desc: '精神神経免疫学（PNI）として神経系と免疫系の双方向伝達、メンタルヘルスや慢性炎症との関連を探究する。' },
+
+    // --- Major: Data Science & AI (DA) ---
+    { id: 'DA200', title: 'Design of AI and Data-driven Services', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01-02 (Jiyoung Kwahk)', desc: '完全反転授業・PBL形式。デザイン思考、UXリサーチ、サービスブループリントとバックエンドMLを統合したサービス設計。' },
+    { id: 'DA201', title: 'Computational Thinking and Data Literacy', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: '2026 Fall & Spring: Sec 01 (Kendall Franklin Koe)', desc: '計算論的思考、データジャーナリズム、標準的なデータ構造とアルゴリズム（配列・木・グラフ等）を学ぶ。' },
+    { id: 'DA204', title: 'Exploring Data Ecosystems', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Jiyoung Kwahk)', desc: 'データモデリング、DB設計、SQL、DBMS、データガバナンスなどデータ管理基盤の基礎を実践的に学ぶ。' },
+    { id: 'DA311', title: 'Computational Decision Science', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Sayeed Shafayet Chowdhury)', desc: '不確実性下の意思決定をPythonで実装。モンテカルロ・シミュレーション、最適化、状態空間探索、公平性検証を学ぶ。' },
+    { id: 'DA321', title: 'Data Analytics and Visualization', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall', 'Spring'], recGrade: 3, prereq: [], syllabus: '2026 Fall & Spring: Sec 01 (Jiyoung Kwahk)', desc: '回帰・クラスタリング・テキストマイニング等の分析手法と、ダッシュボード等の効果的な視覚的伝達を統合する。' },
+    { id: 'DA322', title: 'Predictive Analytics and Modeling in Practice', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall'], recGrade: 3, prereq: [], syllabus: '2026 Fall: Sec 01 (Sayeed Shafayet Chowdhury)', desc: '構造化ビジネスデータの予測モデリング。GLM、時系列分析（ARIMA/Prophet）、XGBoost、ROI/リフト評価を扱う。' },
+    { id: 'DA332', title: 'Vision AI for Detection and Generation of Visual Information', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Kendall Franklin Koe)', desc: '人間の視覚認知からCNN・Vision Transformer・GAN・拡散モデルによる画像認識・生成をPyTorch/OpenCVで実装。' },
+    { id: 'DA333', title: 'Practical Applications of Machine Learning', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall', 'Spring'], recGrade: 3, prereq: [], syllabus: '2026 Fall & Spring: Sec 01 (Sungjun Park)', desc: '教師あり/なし学習、特徴量エンジニアリング、ニューラルネットワーク、深層学習フレームワークの実践的応用。' },
+    { id: 'DA411', title: 'Computational Mathematics for Diverse Applications', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Kendall Franklin Koe)', desc: 'ロボティクスや物理シミュレーションのための線形代数・微積分・数値計算をNumPy/SciPyで実装する。' },
+    { id: 'DA431', title: 'Next Generation AI: Linguistic, Multi-modal, Agentic, and Beyond', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: 'マルチモーダル知能、自律型エージェントAI、ニューロシンボリック推論など次世代AIのフロンティアを探究。' },
+    { id: 'DA432', title: 'AI in the Real World: Use Cases in Society and Business', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: '医療・スマートシティ・金融・製造など実社会における生成AI・自律エージェントの応用と倫理・経営課題を学ぶ。' },
+    { id: 'DA433', title: 'Affective Computing and Human-Robot Interaction', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Sungjun Park)', desc: '表情・音声・テキストから感情を認識・モデル化する感情コンピューティングとHRIプロトタイプ開発。' },
+    { id: 'DA434', title: 'Embodied Intelligence: AI in Physical Systems', credits: 4, cat: 'MAJOR', majors: ['DA'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Kendall Franklin Koe)', desc: '身体性を持つロボット・エージェントの知覚-行動ループ、深層強化学習、模倣学習、微分可能物理を扱う。' },
+
+    // --- Major: Business Innovation (BI) ---
+    { id: 'BI200', title: 'Economics for Business and Policy Decisions', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01 (Seongkyu Park)', desc: 'ミクロ・マクロ経済学の原理を価格設定・投資・金融政策などビジネスと政策の意思決定に応用する。' },
+    { id: 'BI201', title: 'Strategic Thinking and Strategic Management', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01 (Jeeyun Yoon) [Major Foundation]', desc: '経営戦略の基本フレームワーク、環境分析、成長戦略を学ぶBI基礎科目（BI302の前提科目）。' },
+    { id: 'BI202', title: 'Financial Intelligence and Business Innovation', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01 (SamYoung Chung) [Major Foundation]', desc: '財務諸表の読解、運転資本管理、キャッシュフローと財務比率分析を通じてイノベーションの財務視点を養う。' },
+    { id: 'BI203', title: 'Marketing Insights', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01 (Sanglin Han) [Major Foundation]', desc: '顧客インサイト抽出、市場機会の特定、セグメンテーションとブランドポジショニングを学ぶBI基礎科目。' },
+    { id: 'BI301', title: 'Organizational Behavior and Leadership', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Catalog'], recGrade: 3, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: '個人・集団・組織レベルの人間行動とリーダーシップ理論を学び、組織マネジメントの実効性を高める。' },
+    { id: 'BI302', title: 'Advanced Topics in Strategic Management', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Catalog'], recGrade: 3, prereq: ['BI201'], syllabus: '2025 Catalog 記載（前提科目: BI201）', desc: 'ポーターの競争戦略やシナリオプランニングなど高度な戦略論を学ぶ（BI201の事前履修が必須）。' },
+    { id: 'BI303', title: 'Entrepreneurship and Startup Essentials', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Catalog'], recGrade: 3, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: 'スタートアップの立ち上げに必要なリーダーシップ、財務計画、バリュエーション、ディール組成を学ぶ。' },
+    { id: 'BI304', title: 'Brand Management: How to Build Lasting Reputation', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Catalog'], recGrade: 3, prereq: [], syllabus: '2025 Catalog 記載（2026シラバス未掲載）', desc: 'ブランド・エクイティ、ストーリーテリング、ビジュアル・アイデンティティなど持続的ブランド構築戦略を学ぶ。' },
+    // Spring 2026 Syllabus-listed BI courses (Legacy / Supplementary)
+    { id: 'BI211', title: 'Principles of Accounting (2026 Spring Syllabus)', credits: 2, cat: 'MAJOR', majors: ['BI'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Junghun Lee) [2cr]', desc: '2026年春学期シラバス掲載の会計学基礎（2単位）。' },
+    { id: 'BI221', title: 'Introduction to Finance (2026 Spring Syllabus)', credits: 2, cat: 'MAJOR', majors: ['BI'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Youngsang Kim) [2cr]', desc: '2026年春学期シラバス掲載のファイナンス入門（2単位）。' },
+    { id: 'BI231', title: 'Principles of Marketing (2026 Spring Syllabus)', credits: 2, cat: 'MAJOR', majors: ['BI'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Sungwoo Jung) [2cr]', desc: '2026年春学期シラバス掲載のマーケティング原理（2単位）。' },
+    { id: 'BI232', title: 'Investing: What and Why (2026 Spring Syllabus)', credits: 2, cat: 'MAJOR', majors: ['BI'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Seongkyu Park, James Owen Ostler) [2cr]', desc: '2026年春学期シラバス掲載の投資基礎（2単位）。' },
+    { id: 'BI362', title: 'Leadership and Team Management (2026 Spring Syllabus)', credits: 4, cat: 'MAJOR', majors: ['BI'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Jeeyun Yoon) [4cr]', desc: '2026年春学期シラバス掲載のリーダーシップとチームマネジメント（4単位）。' },
+
+    // --- Cross-Listed (*XD) Courses ---
+    { id: 'XD201', title: '*XD201 Technopreneurship and Innovation', credits: 4, cat: 'XD', majors: ['HS', 'NS', 'DA', 'BI'], offered: ['Catalog'], recGrade: 2, prereq: [], syllabus: '全4専攻で専攻単位認定可（重複カウント不可）', desc: 'BI・NS・DAおよびUSF（サンフランシスコ大学）と連携し、科学的知見を技術ベンチャーへ事業化・ピッチする。' },
+    { id: 'XD221', title: '*XD221 Quantitative Modeling / Thinking in the Sciences', credits: 4, cat: 'XD', majors: ['NS', 'DA'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Andrea Abeje Stine) [NS/DA認定可]', desc: 'プレカルキュラス、離散数学、線形代数、初等微積分の思考原理をAI・自然科学・社会科学のモデリングに応用。' },
+    { id: 'XD222', title: '*XD222 History and Ethics of Sciences', credits: 4, cat: 'XD', majors: ['NS'], offered: ['Catalog'], recGrade: 2, prereq: [], syllabus: '2025 Catalog 記載 [NS認定可]', desc: '古代から現代までの科学史と、科学技術の倫理的・法的・社会的影響（ELSI）を討論形式で学ぶ。' },
+    { id: 'XD231', title: '*XD231 Experimental Design and Statistics', credits: 4, cat: 'XD', majors: ['NS', 'DA'], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (Sungjun Park) [NS/DA認定可]', desc: 'データサイエンスとAIにおける実験計画法と統計解析（t検定・ANOVA・回帰分析）および研究計画書作成。' },
+    { id: 'XD232', title: '*XD232 Applicable Psychology for Human-Centered AI and Design', credits: 4, cat: 'XD', majors: ['DA'], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: '2026 Fall & Spring: Sec 01 (Sungjun Park) [DA認定可]', desc: '知覚・注意・記憶・感情・意思決定などの心理学概念を人間中心AIやUI/UXデザインに応用する。' },
+    { id: 'XD301', title: '*XD301 AI-Powered Business Strategy', credits: 4, cat: 'XD', majors: ['BI'], offered: ['Catalog'], recGrade: 3, prereq: [], syllabus: '2025 Catalog 記載 [BI認定可]', desc: '深い技術専門知識なしに、AIを経営戦略・競争優位・ロードマップ策定へ統合する方法を学ぶ。' },
+    { id: 'XD321', title: '*XD321 Data-Driven Discovery Across the Sciences', credits: 4, cat: 'XD', majors: ['NS', 'DA'], offered: ['Spring'], recGrade: 3, prereq: [], syllabus: '2026 Spring: Sec 01 (Lisa Alexandra Warden, Kendall Franklin Koe) [NS/DA認定可]', desc: '生物・化学・物理・地球科学の実データと計算手法を用いて研究レポートやダッシュボードを作成するPBL科目。' },
+    { id: 'XD401', title: '*XD401 Navigating Tomorrow: Emerging Technologies and Future Society', credits: 4, cat: 'XD', majors: ['HS', 'NS', 'DA', 'BI'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Mijung Lee) [全4専攻認定可]', desc: '過去の技術革新と先端技術の倫理的ジレンマ・社会的影響を分析し、持続可能な未来へのシナリオを描く。' },
+    { id: 'XD411', title: '*XD411 AI in the Real World: Impact on Business and Society', credits: 4, cat: 'XD', majors: ['BI'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載 [BI認定可]', desc: '医療・金融・教育・産業等におけるAI導入の戦略的・経営的・倫理的インパクトを包括的に検証する。' },
+    { id: 'XD421', title: '*XD421 Strategies for Environmental and Urban Challenge', credits: 4, cat: 'XD', majors: ['NS', 'DA'], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01 (Lauren Carrington Mayer) [NS/DA認定可]', desc: '気候レジリエンスやスマートシティなど都市・環境課題に対し、科学技術と政策の視点から解決策を設計する。' },
+    { id: 'XD422', title: '*XD422 Science Communication & Public Engagement', credits: 4, cat: 'XD', majors: ['NS'], offered: ['Catalog'], recGrade: 4, prereq: [], syllabus: '2025 Catalog 記載 [NS認定可]', desc: '気候・健康・エネルギー・先端技術などに関して非専門家と対話的に科学を伝える実践的スキルを養う。' },
+
+    // --- Alternate-year (biannual) courses from professor email ---
+    { id: 'XD322', title: '*XD322 Analytics of Continuous Systems (隔年開講)', credits: 4, cat: 'XD', majors: ['NS', 'DA'], offered: ['Catalog'], recGrade: 3, prereq: [], biannual: 'confirmed', syllabus: '隔年開講（2年に1度）※履修希望者数により変動の可能性あり', desc: '連続的な動的システムを数理モデルとデータ解析で分析する横断科目。微分方程式や時系列・シミュレーション等を通じて自然科学およびデータサイエンスにおける連続現象の理解と予測を行う。' },
+    { id: 'NS401', title: 'Organic Molecular Structure and Reactivity (隔年開講)', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Catalog'], recGrade: 4, prereq: [], biannual: 'confirmed', syllabus: '隔年開講（2年に1度）※履修希望者数により変動の可能性あり', desc: '有機分子の立体構造・結合・官能基と化学反応性・反応機構を体系的に学ぶ上級化学科目。生命科学・創薬・材料科学への応用を見据えた分子レベルの理解を深める。' },
+    { id: 'NS423', title: 'Evolutionary Solutions (隔年開講)', credits: 4, cat: 'MAJOR', majors: ['NS'], offered: ['Catalog'], recGrade: 4, prereq: [], biannual: 'confirmed', syllabus: '隔年開講（2年に1度）※履修希望者数により変動の可能性あり', desc: '自然選択・適応・共進化などの進化生物学の原理を探究し、医学・環境保全・バイオミミクリー（生体模倣）・最適化問題など現代の課題解決へ進化の視点を取り入れる上級科目。' },
+
+    // --- Field Practice (20 cr total: ST 1 + GSE 10 + CV 9) ---
+    { id: 'ST803', title: 'Silicon Valley Immersion', credits: 1, cat: 'FP_ST', majors: [], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01-03 (2nd Grade, 1cr for 2023-2025 cohorts)', desc: 'シリコンバレーの企業・VC・アクセラレーター訪問とデザインスプリントを通じた集中実践科目（2025年度生は1単位）。' },
+    { id: 'GS806', title: 'Global Study and Engagement: Korea', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Fall', 'Spring'], recGrade: 1, prereq: [], syllabus: 'Field Practice Required (2cr)', desc: '韓国での現地講義・フィールド調査を通じて歴史的文脈と現代社会の課題を学ぶ。' },
+    { id: 'GS807', title: 'Global Study and Engagement: U.S.A.', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (2nd Grade, Helen Lee / Tariq Ali Mir / Jisoo Hyun)', desc: 'アメリカでの現地講義・学術エクスカーションを通じて社会構造や革新の現場を学ぶ。' },
+    { id: 'GS808', title: 'Global Study and Engagement: China', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Fall', 'Spring'], recGrade: 3, prereq: [], syllabus: 'Field Practice Required (2cr)', desc: '中国での現地講義・フィールド調査を通じて文化・経済・社会のダイナミズムを学ぶ。' },
+    { id: 'GS809', title: 'Global Study and Engagement: Japan', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Fall', 'Spring'], recGrade: 2, prereq: [], syllabus: 'Field Practice Required (2cr)', desc: '日本での現地講義・フィールド調査を通じて歴史的変容と現代的課題を探究する。' },
+    { id: 'GS810', title: 'Global Study and Engagement: Russia', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Fall', 'Spring'], recGrade: 4, prereq: [], syllabus: 'Field Practice Required (2cr)', desc: 'ロシア（または指定地域）での現地講義・フィールド調査を通じて地域研究を深める。' },
+    { id: 'GS857', title: 'Global Study and Engagement: Singapore (2026 Spring)', credits: 2, cat: 'FP_GSE', majors: [], offered: ['Spring'], recGrade: 2, prereq: [], syllabus: '2026 Spring: Sec 01 (2nd Grade, Jisoo Hyun)', desc: '2026年春学期シラバス掲載のシンガポール版GSE（2単位）。' },
+
+    { id: 'CV806', title: 'Civic Project: Korea (1cr / 春シラバス)', credits: 1, cat: 'FP_CV', majors: [], offered: ['Spring'], recGrade: 1, prereq: [], syllabus: '2026 Spring: Sec 01-03 (1st Grade, 1cr) ※2026秋よりCVは2cr化', desc: '韓国で地域社会の課題を発見・定義する学生主導型プロジェクト（2026春は1単位、2026秋以降CV901等は2単位）。' },
+    { id: 'CV901', title: 'Civic Project: Korea (2cr / Catalog改定後)', credits: 2, cat: 'FP_CV', majors: [], offered: ['Fall', 'Spring'], recGrade: 1, prereq: [], syllabus: 'Catalog (2026 Fall以降2cr適用)', desc: '韓国でのシビックプロジェクト（2単位版）。' },
+    { id: 'CV902', title: 'Civic Project: Japan', credits: 2, cat: 'FP_CV', majors: [], offered: ['Fall', 'Spring'], recGrade: 3, prereq: [], syllabus: 'Catalog (2cr)', desc: '日本での地域社会課題の調査・問題定義プロジェクト。' },
+    { id: 'CV903', title: 'Civic Project: U.S.A.', credits: 2, cat: 'FP_CV', majors: [], offered: ['Fall'], recGrade: 2, prereq: [], syllabus: '2026 Fall: Sec 01-03 (2nd Grade, Sungshik Yoon / Minsoo Kang)', desc: 'アメリカでの地域社会課題の調査・問題定義プロジェクト。' },
+    { id: 'CV904', title: 'Civic Project: China', credits: 2, cat: 'FP_CV', majors: [], offered: ['Fall'], recGrade: 4, prereq: [], syllabus: '2026 Fall: Sec 01-02 (4th Grade, Sungshik Yoon / Minsoo Kang)', desc: '中国での地域社会課題の調査・問題定義プロジェクト。' },
+    { id: 'CV905', title: 'Civic Project: Russia', credits: 2, cat: 'FP_CV', majors: [], offered: ['Fall', 'Spring'], recGrade: 4, prereq: [], syllabus: 'Catalog (2cr)', desc: 'ロシア（または欧州等）での地域社会課題の調査・問題定義プロジェクト。' }
+  ];
+
+  // Beginner-friendly explanations (easyDesc) & professor-confirmed alternate-year (biannual) info
+  const EASY_DESC_MAP = {
+    IF101: 'ニュースやSNS、論文などの「それ本当？」を見抜くトレーニングです。思い込みや論理の飛躍に気づく力がつき、レポートや議論の説得力が一気に上がります。',
+    IF113: '答えが一つではない課題に対して、アイデアをたくさん出して形にする授業です。発想ツールを毎週のプロジェクトで試すので、実践的な企画力が身につきます。',
+    IF103: 'バックグラウンドが違う人と一緒に考えて動くための土台を作ります。国際問題を一つの国の目線だけでなく多角的に見るクセがつきます。',
+    IF111: '「どうすれば自分に合った効率的な学び方ができるか」を科学的に考えます。AIを学習パートナーとして使いこなすコツも実践的に学べます。',
+    IF112: '相手を納得させる文章の書き方・話し方を徹底的に鍛える授業です。プレゼンやエッセイ、ディベートに自信がつきます。',
+    IF106: '環境問題や格差などのSDGsテーマを、理系・文系の枠を超えて調べます。「気持ち」だけでなくデータや科学を根拠に解決策を考えられるようになります。',
+    IF114: '映画・アート・文学・メディアなどを通じて、文化ごとにメッセージの伝え方がどう違うかを楽しみながら読み解きます。自分の表現の幅が広がります。',
+    IF108: '人がなぜうっかり間違った判断をしてしまうのか（認知バイアス）を身近な例で学びます。日常やビジネスで後悔しにくい選択ができるようになります。',
+    IF109: 'チームを引っ張る方法だけでなく、頼られるメンバーになるコツも学びます。感情のコントロールや多文化チームでの連携力が身につきます。',
+    IF110: '学校・会社・社会制度といった「見えない仕組み」が人にどう影響しているかを整理します。社会問題を個人のせいではなく構造として捉える視点が得られます。',
+    SL601: '韓国語の初級レベル（TOPIK I・2級）の合格証を提出して1単位をもらう認定枠です。授業を受けるだけでなく、試験合格と提出がセットです。',
+    SL602: '日本語の基礎レベル（JLPT N5）の合格証を提出して1単位をもらう認定枠です。母語・英語以外から2言語選ぶ必要があります。',
+    SL603: '中国語の入門レベル（HSK/HSKK 2級）の合格証を提出して1単位をもらう認定枠です。登録と同じ学期に証明書を出しましょう。',
+    SL604: 'ロシア語の入門レベル（TORFL A1）の合格証を提出して1単位をもらう認定枠です。試験日程を早めにチェックしておくのがコツです。',
+    CL601: 'PythonやAWSなどのIT・プログラミング資格を取ると一般選択で1単位もらえるお得枠です。就職活動やポートフォリオにも活かせます。',
+    HS200: '「人間って何？」「正義や自由って？」という根本テーマを哲学・文学・社会科学をまたいで話し合う入門科目です。文理問わず視野が広がります。',
+    HS211: 'ヨーロッパ中心ではない「昔からの世界どうしのつながり」をたどる歴史授業です。交易や人の移動から、今のグローバル化を見直す視点が得られます。',
+    HS212: '小説・映画・ゲームなど世界中のストーリーを読み比べます。物語に表れる価値観の違いを楽しみながら、分析力や共感力を育てます。',
+    HS221: '各国の政治の仕組み、民主主義、国際関係のニュースがぐっと理解しやすくなる授業です。社会問題や外交に関心がある人の基礎になります。',
+    HS311: '1500年以降の「近代世界」がどう作られたかを読み解く歴史の続編です。現代の国際問題や格差のルーツが見えてきます。',
+    HS312: 'いろいろな国の文学作品を理論と組み合わせて深く味わいます。文章の裏にある意味や文化背景を読み解く力が鍛えられます。',
+    HS313: 'プログラミングやデジタルツールを使って、新しい形の表現・作品づくりに挑戦します。メディアやコンテンツ制作に興味がある人にぴったりです。',
+    HS314: '西洋だけでなくアジアや他地域の思想も取り上げて、「生きる意味・知識・善悪」をじっくり考え抜くディスカッション中心の授業です。',
+    HS321: '身近な社会課題に対して、行政や地域がどんな政策を作って改善するかをケースで学びます。公共政策やソーシャルイノベーションの入門に最適です。',
+    HS322: '気候変動・紛争・人権など、一国では解決できない問題に国際機関やNGOがどう向き合うかを学びます。国際協力に関心がある人におすすめです。',
+    HS411: 'その年ごとにテーマが変わる人文学の応用ゼミです。少人数で深掘りしながら、自分の興味を専門研究やCapstoneにつなげやすい科目です。',
+    HS412: '文化・文学・哲学・歴史などの発展的なテーマを扱うゼミ第2弾です。議論とリサーチを通じて学術的な分析力を磨きます。',
+    HS421: '現代社会の動きや人の行動について、最新トピックを扱う社会科学の応用ゼミです。実社会の研究プロジェクトに近い経験ができます。',
+    HS422: '社会科学の発展的テーマをチームや個人研究で深掘りするゼミ第2弾です。論文執筆や卒業研究への橋渡しになります。',
+    NS200: '高校物理の延長を、プログラミングで実際に動かしながら（シミュレーションしながら）理解する授業です。身近なテクノロジーの仕組みが腑に落ちます。',
+    NS202: '原子や分子のルールを実験設計やバーチャル実験で体感する化学の土台です。生物・地球科学・材料など幅広い分野への入り口になります。',
+    NS221: '細胞・遺伝・進化・生態系といった生命の基本をまるっと学べます。医療やバイオテクノロジー、環境問題につながる知識が身につきます。',
+    NS311: '「エネルギーがどう変わり、どれくらいの速さで反応が進むか」を物理・化学・生物をまたいで学びます。電池や環境技術などの理解にも役立ちます。',
+    NS312: '電気回路や光の仕組みを使って、通信・医療・エネルギーなどの未来の課題を解く設計を学びます。モノづくりや応用物理が好きな人におすすめです。',
+    NS322: 'DNAや遺伝子編集など、ニュースでよく聞くバイオテクノロジーの仕組みと応用を学びます。仮想ラボで手を動かしながら理解できます。',
+    NS331: '大気・海・地面・生き物がどう連動して地球を動かしているかをシステムとして見ます。気候変動のメカニズムを科学的に追えるようになります。',
+    NS332: '生き物と環境のバランスをデータ分析で調べ、自然をどう守って活かすかを考えます。環境保全やサステナビリティ分野に直結します。',
+    NS411: '量子やナノサイズの超ミクロな科学が、どうやって脱炭素（クリーンエネルギー・炭素回収）の切り札になるかを学ぶ最先端科目です。',
+    NS421: 'DNA・RNA・タンパク質が体の中でどう連携して命を支えているかを詳しく追います。分子生物学や医学研究に進みたい人向けの深い内容です。',
+    NS422: '「ストレスで体調を崩す」ように、脳（神経）と免疫がどう会話しているかを学ぶ授業です。メンタルヘルスや睡眠への科学的視点が得られます。',
+    NS401: '有機化合物（炭素を含む分子）の形と反応のルールを学ぶ上級化学です。薬づくりや新素材の仕組みを理解したい人の重要なステップになります。',
+    NS423: '生物の進化がどう環境に適応してきたかを手がかりに、医療・環境・ものづくりなど現代の難問のヒントを探すユニークな上級科目です。',
+    DA200: '講義なしで、グループワーク中心に「ユーザー目線のAIサービス」を一から企画・試作します。UXデザインとAI開発の両方を体験できます。',
+    DA201: 'コンピュータの考え方と、データを整理・検索するための基本ルール（データ構造とアルゴリズム）を実践的に身につけるDAの土台科目です。',
+    DA204: 'アプリやサービスが裏側でデータをどう保存・管理しているか（データベースとSQL）を学びます。データ分析の仕事にほぼ必須の実務スキルです。',
+    DA311: '「未来が読めない状況」で最良の選択をするためのプログラムをPythonで作ります。確率シミュレーションや最適化（資源の最適配分）が身につきます。',
+    DA321: 'データを分析して終わりではなく、「相手に伝わるグラフやダッシュボード」に仕上げる力を鍛えます。ビジネスでも研究でもすぐ役立ちます。',
+    DA322: '売上予測やリスク予測など、表形式データと時間データを扱う本格的な予測モデル（時系列分析やXGBoost）を学び、「儲けや効果（ROI）」まで評価します。',
+    DA332: 'AIが写真や動画を見分けたり新しく作ったりする仕組みを、PythonとPyTorch/OpenCVで実際に動かしながら学びます。画像生成や自動運転にも直結します。',
+    DA333: '機械学習とディープラーニングを実際の課題に当てはめる実践科目です。データの前処理からモデル構築・評価まで一連の流れを体験できます。',
+    DA411: 'コンピュータの中で「空間・動き・物理」を再現するための数学（線形代数や微積分）を、手計算の証明ではなくPythonコードで動かしながら学ぶ授業です。NumPy（数値や行列を高速に計算する定番ツール）やSciPy（科学計算・物理シミュレーション向けの便利ツール集）を使い、ロボットの腕を動かしたりセンサーのノイズを整えたりする実践スキルが身につきます。ゲーム開発・ロボティクス・物理シミュレーションに進みたい人に特におすすめです。',
+    DA431: 'テキストだけでなく画像・音・自律行動を組み合わせる「次世代AI（マルチモーダルAI・エージェントAI）」の最前線を学ぶ上級科目です。',
+    DA432: '医療・金融・製造・スマートシティなど、実際の社会や会社でAIがどう使われていて、どんな課題（倫理・経営）があるかを事例ベースで学びます。',
+    DA433: '表情や声から人の感情を読み取るAIや、人に寄り添うロボットとの関わり方を学びます。プロトタイプを作りつつ、心理や倫理面も考えます。',
+    DA434: '画面の中だけでなく「体を持つロボット」が現実世界で動いて学ぶ仕組み（強化学習やシミュレーション）をワークショップで体験する上級科目です。',
+    BI200: '物の値段の決まり方や景気・金融政策など、経済の基本をニュースやビジネス判断に結びつけて学びます。社会全体の動きが読みやすくなります。',
+    BI201: '会社や組織が「どこを目指し、どう勝ち残るか」を考える経営戦略の基本ツールを学びます。上級科目BI302を受けるための必須ベースです。',
+    BI202: '決算書（財務諸表）の見方や「利益とお金の流れの違い」がわかるようになります。新しい事業アイデアを実現可能にするためのお金の知識です。',
+    BI203: 'お客さんが何を求めているかを見つけ、誰にどう届けるかを設計するマーケティングの基礎です。ケースやワークを通じて実践的に考えます。',
+    BI301: '職場で人がどう動き、どうチームを導けば成果が上がるかを学びます。モチベーション・交渉・コンフリクト解決にも役立つ実用的な内容です。',
+    BI302: '競争戦略や将来のシナリオ予測など、経営戦略をさらに深掘りします。先にBI201を取っておく必要があります。',
+    BI303: '起業やスタートアップ運営に必要な資金計画・企業価値の計算・チーム作りを学ぶ実践科目です。将来自分で事業を起こしたい人に最適です。',
+    BI304: '強いブランドがどう作られ、長く愛されるのかを事例から学びます。ブランドの世界観づくりやストーリー戦略に興味がある人におすすめです。',
+    BI211: '企業の収支や資産を記録・整理する会計のキホン（2単位）です。ビジネスを数字で読む第一歩になります。',
+    BI221: 'お金の価値や投資・資金調達の考え方をコンパクトに学ぶ入門科目（2単位）です。',
+    BI231: '顧客理解から商品ポジショニングまでの基本をコンパクトに押さえる入門科目（2単位）です。',
+    BI232: '「そもそも投資って何のために、どう行うの？」を基礎から学ぶ実践寄りの科目（2単位）です。',
+    BI362: 'チームで成果を出すためのリーダーシップやマネジメント手法を学ぶ応用科目です。',
+    XD201: '科学や技術のアイデアをスタートアップや事業に変えてピッチ（発表）まで行う分野横断科目です。起業エコシステムを体感できます。',
+    XD221: '微積分・線形代数・離散数学などの大切な考え方を、暗記ではなくAI・自然科学・社会科学の「問題解決ツール」として整理する科目です。',
+    XD222: '歴史上の科学の発見と「その技術は倫理的・社会的にどう影響するか」をディベート形式で考える科目です。理系・文系の橋渡しになります。',
+    XD231: '実験の組み方とデータの統計検定（t検定・分散分析・回帰分析）を基礎から実践し、しっかりした研究計画書を作れるようになります。',
+    XD232: '「人がどう見て・覚えて・感じるか」という心理学の知識を、使いやすいAIやアプリ・UI/UXデザインに活かすコツを学びます。',
+    XD301: '難しいプログラミングを書かなくても、AIを経営戦略や競争力アップにどう組み込むかを考えられるようになるビジネス寄り科目です。',
+    XD321: '生物・化学・物理・地球科学の実データを使って、自分たちのテーマで研究レポートやダッシュボードを作り上げる実践プロジェクト科目です。',
+    XD322: '時間とともに連続的に変化する現象（自然界の変化やシステム）を数式とデータ分析で捉えて予測する横断科目です。現在、隔年（2年に1度）開講です。',
+    XD401: '過去の技術革命を振り返りつつ、これからの先端技術が社会にどんな良い変化とリスクをもたらすかを議論する分野横断ゼミです。',
+    XD411: 'AIが医療・金融・教育など幅広い業界をどう変えているか、経営と倫理の両面からコンパクトに整理できる応用科目です。',
+    XD421: '気候変動対策やスマートシティなど、実際の都市・環境問題を科学技術と政策の視点で解決するプロジェクト科目です。',
+    XD422: '専門知識のない人に向けて、科学の内容を誤解なく・わかりやすく・対話的に伝えるスキルを磨く科目です。',
+    ST803: 'シリコンバレーの企業やVCを訪れ、デザインスプリントでイノベーションの現場を体感する集中プログラムです（2025年度生は1単位）。',
+    GS806: '韓国を舞台に、現地講義やフィールドワークで歴史・社会・現代課題を体感する必修のグローバル実践科目です。',
+    GS807: 'アメリカを舞台に、現地の機関や歴史的スポットを巡りながら社会構造とイノベーションを学ぶ実践科目です。',
+    GS808: '中国を舞台に、現地講義とフィールド調査で文化・経済・社会のダイナミズムを学ぶ実践科目です。',
+    GS809: '日本を舞台に、歴史的変容と現代社会の課題を現地視察と議論で深掘りする実践科目です。',
+    GS810: '指定地域を舞台に、歴史・社会・文化の構造を現地の視点から学ぶ実践科目です。',
+    GS857: 'シンガポールを舞台にしたグローバル実践科目（2026年春シラバス掲載・2単位）です。',
+    CV806: '韓国の地域社会で「何が問題になっているか」を自分の足で調査して言語化するプロジェクトです（2026春は1単位）。',
+    CV901: '韓国の地域課題を発見・定義する学生主導型プロジェクト（2026秋以降の2単位版）です。',
+    CV902: '日本の地域社会で現場の声を聞きながら社会課題を定義・探究するプロジェクトです。',
+    CV903: 'アメリカの地域社会で現場の課題を見つけ、多角的に分析・整理するプロジェクトです。',
+    CV904: '中国の地域社会で現地ステークホルダーと関わりながら社会課題を探究するプロジェクトです。',
+    CV905: '対象地域のコミュニティで社会課題を発見・定義するグローバル実践プロジェクトです。'
+  };
+
+  // Courses noted by professor email as possibly offered only every other year
+  const BIANNUAL_POSSIBLE_IDS = new Set(['NS202', 'NS221', 'XD221', 'XD231', 'NS312', 'NS332', 'XD422']);
+  const BIANNUAL_CONFIRMED_IDS = new Set(['XD322', 'NS401', 'NS423']);
+
+  COURSES.forEach(c => {
+    if (!c.easyDesc) c.easyDesc = EASY_DESC_MAP[c.id] || c.desc;
+    if (!c.biannual) {
+      if (BIANNUAL_CONFIRMED_IDS.has(c.id)) c.biannual = 'confirmed';
+      else if (BIANNUAL_POSSIBLE_IDS.has(c.id)) c.biannual = 'possible';
+      else c.biannual = null;
+    }
+  });
+
+  // Course orientation (especially for DA & DA-linked XD) and practical application potential
+  // orientation: 'eng' (工学・実装 / デベロッパー向け), 'sci' (理学・基礎理解 / 研究者向け), 'both' (両方向で有用)
+  const ORIENTATION_META = {
+    eng:  { label: '工学・実装 (開発向け)', badgeClass: 'bg-sky-100 text-sky-800', boxClass: 'bg-sky-50 border-sky-200 text-sky-950' },
+    sci:  { label: '理学・基礎 (研究向け)', badgeClass: 'bg-violet-100 text-violet-800', boxClass: 'bg-violet-50 border-violet-200 text-violet-950' },
+    both: { label: '両方向で有用 (実装×研究)', badgeClass: 'bg-emerald-100 text-emerald-800', boxClass: 'bg-emerald-50 border-emerald-200 text-emerald-950' }
+  };
+
+  const DA_APP_MAP = {
+    DA200: { o: 'eng',  app: '【工学・実装／プロダクト開発寄り】ユーザー調査からプロトタイプ、AI組み込みサービスの設計まで一貫して体験できるため、AIプロダクトマネージャーやフロント〜バックエンド連携を担う開発者志望に直結します。' },
+    DA201: { o: 'both', app: '【両方向で有用】ソフトウェア開発（アルゴリズム設計・計算量意識）の必須基礎であると同時に、データ批判や問題分解の思考法は研究デザインにもそのまま役立ちます。' },
+    DA204: { o: 'eng',  app: '【工学・実装／データ基盤寄り】DB設計・SQL・データガバナンスなど、企業や研究チームで大規模データを安定運用・抽出する実務エンジニアリングスキルに直結します。' },
+    DA311: { o: 'both', app: '【両方向で有用】モンテカルロ法・最適化・探索アルゴリズムをPythonで実装するため、開発（OR・ゲームAI・資源配分）にも研究（不確実性下の数理モデリング・意思決定理論）にも強い示唆が得られます。' },
+    DA321: { o: 'both', app: '【両方向で有用】ダッシュボード実装や機械学習による探索的分析の実務スキルと同時に、データから妥当な知見を読み取って論文・政策提言へ繋げる研究発信力の両方を伸ばせます。' },
+    DA322: { o: 'both', app: '【両方向で有用】XGBoostや時系列モデル（ARIMA/Prophet）を業務ROI評価まで実装する工学・ビジネス応用と、GLM等の統計的推測・モデル解釈の理学的理解をバランスよく学べます。' },
+    DA332: { o: 'eng',  app: '【工学・実装／深層学習開発寄り】PyTorch/OpenCVを用いたCNN・ViT・拡散モデルの実装が中心であり、画像認識・生成AI・ロボティクス・自動運転などの開発職に直結します。人間の視覚認知も扱うため基礎理解にも一部つながります。' },
+    DA333: { o: 'both', app: '【両方向で有用】特徴量設計・モデル構築・評価指標の実装を重視しつつ、アルゴリズムの性質や限界・倫理的課題の理解も養うため、MLエンジニアと応用研究者の両方の土台になります。' },
+    DA411: { o: 'eng',  app: '【工学・実装／計算基盤寄り】手計算の証明よりもNumPy/SciPyを用いた線形代数・微積分・数値計算のコード実装を優先する科目です。ロボティクス制御・ゲーム物理・リアルタイムシミュレーション開発に強く直結します。' },
+    DA431: { o: 'both', app: '【両方向で有用】マルチモーダルAIや自律エージェントの最新パイプライン構築（開発）と、AGI・ニューロシンボリック推論など次世代知能の概念的探究（研究）の両方を俯瞰できます。' },
+    DA432: { o: 'eng',  app: '【工学・応用／社会実装寄り】医療・金融・製造・スマートシティ等へのAI導入設計・運用・ガバナンスに焦点を当てており、AIコンサルティングや事業開発・プロダクト導入を目指す人に特に有用です。' },
+    DA433: { o: 'both', app: '【両方向で有用】感情認識AIのプロトタイプ開発（工学・HCI実装）と、人間がAIに抱く信頼・愛着・心理的反応の探究（認知科学・HRI研究）の両方に価値があります。' },
+    DA434: { o: 'both', app: '【両方向で有用】強化学習・微分可能物理・シミュレーションを用いたエージェント実装（ロボティクス開発）と、身体性・環境ダイナミクスが知能を生む原理理解（AI基礎研究）を統合的に学べます。' },
+    XD201: { o: 'eng',  app: '【工学・事業実装寄り】技術や科学のアイデアをMVP・ベンチャーピッチへ落とし込むため、スタートアップ起業やR&Dの社会実装を目指す人に直結します。' },
+    XD221: { o: 'sci',  app: '【理学・基礎理解寄り】線形代数・微積分・離散数学の思考原理（分解・変換・次元削減・近似）を横断的に体系化する科目です。AIや自然科学の理論を深く理解したい研究者志望・上級DA履修の強力な土台になります。' },
+    XD222: { o: 'sci',  app: '【理学・思想理解寄り】科学の発展史と倫理・社会的影響（ELSI）を深く考察するため、研究倫理や科学技術政策（STS）の素養が身につきます。' },
+    XD231: { o: 'sci',  app: '【理学・研究手法寄り】t検定・ANOVA・回帰分析と実験計画法を通じて、学術水準の研究計画書を組み立てる力を養います。AI評価実験や卒論・Capstone研究に直結します。' },
+    XD232: { o: 'both', app: '【両方向で有用】認知心理学の基礎理解（研究寄り）を、直感的なUI/UXや人間中心AIサービス設計（開発寄り）へ翻訳して活かせます。' },
+    XD321: { o: 'both', app: '【両方向で有用】自然科学の実データに対して計算手法を適用し、研究レポートや対話型ダッシュボードを制作するため、データ駆動型の科学研究と実装の両方を体験できます。' },
+    XD322: { o: 'sci',  app: '【理学・基礎理解寄り】連続的な動的システムの数理モデリングと解析を扱うため、物理・生命・地球科学や連続時間AIの理論的アプローチを志向する研究者・解析職向けです（隔年開講）。' },
+    XD401: { o: 'both', app: '【両方向で有用】先端技術のリスク・倫理・社会変革を歴史と未来シナリオから捉えるため、研究開発の方向づけにも責任あるプロダクト設計にも示唆が得られます。' },
+    XD421: { o: 'both', app: '【両方向で有用】気候レジリエンスやスマートシティの課題に対し、科学技術・データ解析（研究）とプロトタイプ/政策ツール制作（実装）を統合して挑めます。' },
+    XD422: { o: 'both', app: '【両方向で有用】研究成果の社会還元や、技術プロダクトを非専門家・意思決定層に誤解なく伝えるコミュニケーション力として幅広く応用できます。' }
+  };
+
+  function getDefaultApplication(c) {
+    if (c.cat === 'IF_REQ' || c.cat === 'IF_ELEC') return '専攻を問わず、レポート執筆・議論・プロジェクト設計・自己学習のすべてに共通して活かせる汎用スキル（ポータブルスキル）です。';
+    if (c.cat === 'LANG') return 'グローバルローテーションでの現地生活・調査・インターンシップ、および国際的な進路選択の基礎力として直接役立ちます。';
+    if (c.cat === 'CERT') return '実務資格の取得を通じて技術力の客観的な証明になり、インターン応募やポートフォリオ強化に直結します。';
+    if (c.cat.startsWith('FP_')) return '教室外の実社会で課題を発見・調査し、異文化環境でチーム協働した実績は、就活・大学院出願・Capstoneの強い土台になります。';
+    if (c.majors && c.majors.includes('HS')) return '複雑な社会・文化・歴史の文脈を読み解く力は、公共政策・国際機関・メディア・コンサルティング・研究職・テック企業の倫理/UX領域など幅広く応用できます。';
+    if (c.majors && c.majors.includes('NS')) return '自然現象のメカニズム理解とシミュレーション/データ解析力は、研究開発・環境/エネルギー・バイオ/医療・テック分野の課題解決に応用できます。';
+    if (c.majors && c.majors.includes('BI')) return '戦略・財務・マーケティング・組織行動の知見は、起業・新規事業開発・コンサルティング・企業経営やテック業界でのビジネスサイド業務に直結します。';
+    return '学際的な知識と実践力の統合として、専攻の深掘りやCapstone研究に幅広く活かせます。';
+  }
+
+  COURSES.forEach(c => {
+    const info = DA_APP_MAP[c.id];
+    if (info) {
+      c.orientation = info.o;
+      c.application = info.app;
+    } else {
+      c.orientation = null;
+      c.application = getDefaultApplication(c);
+    }
+  });
+
+  function getOrientationBadge(c) {
+    if (!c.orientation || !ORIENTATION_META[c.orientation]) return '';
+    const m = ORIENTATION_META[c.orientation];
+    return `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${m.badgeClass}">${m.label}</span>`;
+  }
+
+  const COURSE_MAP = Object.fromEntries(COURSES.map(c => [c.id, c]));
+
+  // =========================================================================
+  // 2. STATE MANAGEMENT
+  // =========================================================================
+  const STORAGE_KEY = 'taejae_planner_2025_v2';
+
+  let state = {
+    primaryMajor: 'DA',
+    secondaryType: 'none', // 'none' | 'minor' | 'double'
+    secondaryMajor: 'BI',
+    targetSemester: 'WISH', // 'WISH' | 'Y1F'..'Y4S'
+    wishlistView: 'list', // 'list' | 'timetable'
+    // entries: [{ uid, courseId, semesterId, isMooc, moocTitle, moocCredits, xdTarget }]
+    // xdTarget: 'primary' | 'secondary' | 'general' (only used for XD courses)
+    entries: [],
+    // wishlist: [{ uid, courseId, xdTarget }]  (unassigned staging list)
+    wishlist: [],
+    capstone: { s1: false, s2: false, s3: false }
+  };
+
+  let chartInstance = null;
+
+  const CATEGORY_OPTIONS = [
+    { id: 'IF_REQ', label: 'IF必修' },
+    { id: 'IF_ELEC', label: 'IF選択' },
+    { id: 'LANG', label: '言語/資格' },
+    { id: 'HS', label: 'HS' },
+    { id: 'NS', label: 'NS' },
+    { id: 'DA', label: 'DA' },
+    { id: 'BI', label: 'BI' },
+    { id: 'XD', label: 'XD' },
+    { id: 'FP', label: 'Field Practice' }
+  ];
+  const GRADE_OPTIONS = [
+    { id: '1', label: '1年' },
+    { id: '2', label: '2年' },
+    { id: '3', label: '3年' },
+    { id: '4', label: '4年' }
+  ];
+  let selectedCategories = new Set();
+  let selectedGrades = new Set();
+
+  function syncSemesterFilterToTarget() {
+    if (state.targetSemester === 'WISH') {
+      document.getElementById('filterSemester').value = 'all';
+      return;
+    }
+    const semObj = SEMESTERS.find(s => s.id === state.targetSemester);
+    if (semObj) {
+      document.getElementById('filterSemester').value = semObj.term;
+    }
+  }
+
+  function renderFilterPills() {
+    const catWrap = document.getElementById('filterCategoryPills');
+    catWrap.innerHTML = CATEGORY_OPTIONS.map(opt => {
+      const active = selectedCategories.has(opt.id);
+      return `<button type="button" data-filter-cat="${opt.id}" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border transition cursor-pointer ${active ? 'bg-[#4b2884] text-white border-[#4b2884]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${opt.label}</button>`;
+    }).join('');
+
+    const gradeWrap = document.getElementById('filterGradePills');
+    gradeWrap.innerHTML = GRADE_OPTIONS.map(opt => {
+      const active = selectedGrades.has(opt.id);
+      return `<button type="button" data-filter-grade="${opt.id}" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition cursor-pointer ${active ? 'bg-[#00a88f] text-white border-[#00a88f]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${opt.label}</button>`;
+    }).join('');
+  }
+
+  function uid() {
+    return 'e_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* ignore storage errors */ }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.entries)) {
+          state = { ...state, ...parsed, wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [] };
+          return true;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  // =========================================================================
+  // 3. AUTO-FILL REALISTIC 120-CREDIT SAMPLE PLAN
+  // =========================================================================
+  // Default initial state for a current 2nd-year student:
+  // All 1st-year courses completed EXCEPT Second Languages (SL601-SL604)
+  function buildYear1CompletedPlan() {
+    const list = [];
+    const add = (sem, id) => {
+      if (COURSE_MAP[id]) {
+        list.push({ uid: uid(), courseId: id, semesterId: sem, isMooc: false, xdTarget: 'general', completed: true });
+      }
+    };
+    // 1st Year Fall (18 cr, no SL601)
+    ['IF101', 'IF103', 'IF111', 'IF112', 'GS806'].forEach(id => add('Y1F', id));
+    // 1st Year Spring (17 cr)
+    ['IF113', 'IF106', 'IF114', 'IF108', 'CV806'].forEach(id => add('Y1S', id));
+    return list;
+  }
+
+  function getRecommendedSemesterForCourse(c) {
+    // Match recGrade + offered term first, else any offered term, else fallback by recGrade
+    const match = SEMESTERS.find(s => s.grade === c.recGrade && (c.offered.includes('Catalog') || c.offered.includes(s.term)));
+    if (match) return match;
+    const anyOffer = SEMESTERS.find(s => s.grade >= 2 && (c.offered.includes('Catalog') || c.offered.includes(s.term)));
+    if (anyOffer) return anyOffer;
+    return SEMESTERS.find(s => s.grade === Math.max(2, c.recGrade)) || SEMESTERS[2];
+  }
+
+  function buildSamplePlan(primary, secType, secMajor) {
+    const plan = [];
+    const add = (sem, id, xdTarget = 'primary') => {
+      if (COURSE_MAP[id]) {
+        plan.push({ uid: uid(), courseId: id, semesterId: sem, isMooc: false, xdTarget });
+      }
+    };
+    const addMooc = (sem, title, credits) => {
+      plan.push({ uid: uid(), courseId: 'MOOC', semesterId: sem, isMooc: true, moocTitle: title, moocCredits: credits });
+    };
+
+    // Year 1: Innovation Foundation + Field Practice (Korea)
+    add('Y1F', 'IF101');
+    add('Y1F', 'IF103');
+    add('Y1F', 'IF111');
+    add('Y1F', 'IF112');
+    add('Y1F', 'GS806'); // 2cr
+    add('Y1F', 'SL601'); // 1cr Korean
+
+    add('Y1S', 'IF113');
+    add('Y1S', 'IF106');
+    add('Y1S', 'IF114'); // IF Elec 1
+    add('Y1S', 'IF108'); // IF Elec 2
+    add('Y1S', 'CV806'); // 1cr Korea
+
+    // Field Practice across Y2-Y4
+    add('Y2F', 'ST803'); // 1cr SV Immersion
+    add('Y2F', 'CV903'); // 2cr USA
+    add('Y2S', 'GS807'); // 2cr USA
+    add('Y2S', 'GS809'); // 2cr Japan
+    add('Y2S', 'SL602'); // 1cr Japanese
+    add('Y3F', 'CV902'); // 2cr Japan
+    add('Y3S', 'GS808'); // 2cr China
+    add('Y4F', 'CV904'); // 2cr China
+    add('Y4F', 'GS810'); // 2cr Russia
+    add('Y4S', 'CV905'); // 2cr Russia
+
+    // Primary Major 7 courses (28 cr)
+    const majorSets = {
+      DA: [
+        ['Y2F', 'DA200'], ['Y2F', 'DA201'],
+        ['Y2S', 'DA204'], ['Y2S', 'XD231'],
+        ['Y3F', 'DA321'], ['Y3F', 'DA322'],
+        ['Y3S', 'DA333'], ['Y4F', 'DA411']
+      ],
+      HS: [
+        ['Y2F', 'HS200'], ['Y2S', 'HS211'],
+        ['Y2S', 'HS212'], ['Y2S', 'HS221'],
+        ['Y3F', 'HS311'], ['Y3F', 'HS321'],
+        ['Y3S', 'HS313'], ['Y4F', 'HS411']
+      ],
+      NS: [
+        ['Y2F', 'NS200'], ['Y2S', 'NS202'],
+        ['Y2S', 'NS221'], ['Y2S', 'XD221'],
+        ['Y3F', 'NS311'], ['Y3F', 'NS331'],
+        ['Y3S', 'NS332'], ['Y4F', 'NS421']
+      ],
+      BI: [
+        ['Y2F', 'BI200'], ['Y2F', 'BI201'],
+        ['Y2F', 'BI202'], ['Y2F', 'BI203'],
+        ['Y3F', 'BI301'], ['Y3S', 'BI302'],
+        ['Y3S', 'BI362'], ['Y4F', 'XD401']
+      ]
+    };
+
+    const usedIds = new Set(plan.map(p => p.courseId));
+    (majorSets[primary] || []).slice(0, 7).forEach(([s, id]) => {
+      add(s, id, 'primary');
+      usedIds.add(id);
+    });
+
+    // Secondary Track (Minor 16cr = 4 courses, Double Major 28cr = 7 courses)
+    if (secType !== 'none' && secMajor !== primary) {
+      const needCount = secType === 'double' ? 7 : 4;
+      let addedSec = 0;
+      for (const [s, id] of (majorSets[secMajor] || [])) {
+        if (addedSec >= needCount) break;
+        if (!usedIds.has(id)) {
+          add(s, id, 'secondary');
+          usedIds.add(id);
+          addedSec++;
+        }
+      }
+    }
+
+    // Fill remaining credits toward 120 using General Electives + MOOC
+    const currentCredits = () => plan.reduce((sum, e) => sum + (e.isMooc ? e.moocCredits : COURSE_MAP[e.courseId].credits), 0);
+
+    // Add MOOCs (6 cr total) in Y2S & Y3F
+    if (currentCredits() + 3 <= 120) { addMooc('Y2S', 'Coursera: Global Leadership & Strategy', 3); }
+    if (currentCredits() + 3 <= 120) { addMooc('Y3F', 'Coursera: Applied Data Analysis', 3); }
+
+    // Fill remaining with non-overlapping, semester-matched electives across Y3-Y4
+    const extraPool = [
+      ['Y3S', 'IF109'], ['Y3S', 'IF110'], ['Y3F', 'HS312'], ['Y3S', 'HS322'],
+      ['Y3F', 'DA333'], ['Y3S', 'DA311'], ['Y4F', 'DA433'], ['Y4F', 'XD401'],
+      ['Y4F', 'XD421'], ['Y4S', 'HS314'], ['Y4S', 'DA332'], ['Y4S', 'NS312'],
+      ['Y4S', 'BI303'], ['Y4S', 'BI304'], ['Y4F', 'HS311'], ['Y4S', 'HS212']
+    ];
+    for (const [s, id] of extraPool) {
+      if (currentCredits() >= 120) break;
+      if (!usedIds.has(id) && currentCredits() + COURSE_MAP[id].credits <= 120) {
+        add(s, id, 'general');
+        usedIds.add(id);
+      }
+    }
+
+    // Top up any 1-3 credit remainder to reach exactly 120 credits
+    const rem = 120 - currentCredits();
+    if (rem > 0 && rem <= 4) {
+      addMooc('Y3S', 'Coursera: Elective Specialization', rem);
+    }
+
+    return plan;
+  }
+
+  // =========================================================================
+  // 4. AUDIT & VALIDATION ENGINE
+  // =========================================================================
+  function getEffectiveBucket(entry) {
+    if (entry.isMooc) return 'GENERAL';
+    const c = COURSE_MAP[entry.courseId];
+    if (!c) return 'GENERAL';
+
+    if (c.cat === 'IF_REQ') return 'IF_REQ';
+    if (c.cat === 'IF_ELEC') return 'IF_ELEC';
+    if (c.cat === 'LANG') return 'LANG';
+    if (c.cat === 'CERT') return 'GENERAL';
+    if (c.cat === 'FP_ST') return 'FP_ST';
+    if (c.cat === 'FP_GSE') return 'FP_GSE';
+    if (c.cat === 'FP_CV') return 'FP_CV';
+
+    if (c.cat === 'MAJOR') {
+      if (c.majors.includes(state.primaryMajor)) return 'PRIMARY';
+      if (state.secondaryType !== 'none' && state.secondaryMajor !== state.primaryMajor && c.majors.includes(state.secondaryMajor)) {
+        return 'SECONDARY';
+      }
+      return 'GENERAL';
+    }
+
+    if (c.cat === 'XD') {
+      const canPrimary = c.majors.includes(state.primaryMajor);
+      const canSecondary = state.secondaryType !== 'none' && state.secondaryMajor !== state.primaryMajor && c.majors.includes(state.secondaryMajor);
+      if (entry.xdTarget === 'primary' && canPrimary) return 'PRIMARY';
+      if (entry.xdTarget === 'secondary' && canSecondary) return 'SECONDARY';
+      if (entry.xdTarget === 'general') return 'GENERAL';
+      if (canPrimary) return 'PRIMARY';
+      if (canSecondary) return 'SECONDARY';
+      return 'GENERAL';
+    }
+
+    return 'GENERAL';
+  }
+
+  function computeAudit() {
+    let total = 0;
+    let ifReq = 0, ifElec = 0, lang = 0;
+    let primary = 0, secondary = 0;
+    let fpSt = 0, fpGse = 0, fpCv = 0;
+    let general = 0, moocTotal = 0;
+
+    const semCredits = {};
+    const semMooc = {};
+    const semBuckets = {};
+    SEMESTERS.forEach(s => {
+      semCredits[s.id] = 0;
+      semMooc[s.id] = 0;
+      semBuckets[s.id] = { IF: 0, PRIMARY: 0, SECONDARY: 0, FP: 0, GENERAL: 0 };
+    });
+
+    const warnings = [];
+    const seenCourses = new Map();
+
+    // Index semester order for prerequisite check
+    const semOrder = Object.fromEntries(SEMESTERS.map((s, idx) => [s.id, idx]));
+
+    state.entries.forEach(entry => {
+      const cr = entry.isMooc ? entry.moocCredits : (COURSE_MAP[entry.courseId]?.credits || 0);
+      total += cr;
+      semCredits[entry.semesterId] += cr;
+
+      if (entry.isMooc) {
+        moocTotal += cr;
+        semMooc[entry.semesterId] += cr;
+        general += cr;
+        semBuckets[entry.semesterId].GENERAL += cr;
+        if (entry.semesterId === 'Y4S') {
+          warnings.push(`最終学期 (4th Year Spring) でのMOOC (${entry.moocTitle}) 単位申請は原則不可です（2025年度生対象）。`);
+        }
+        return;
+      }
+
+      const c = COURSE_MAP[entry.courseId];
+      if (!c) return;
+
+      // Duplicate check
+      if (seenCourses.has(c.id)) {
+        warnings.push(`重複履修: ${c.id} (${c.title}) が複数学期に登録されています。`);
+      } else {
+        seenCourses.set(c.id, entry.semesterId);
+      }
+
+      // Offered semester check
+      const semObj = SEMESTERS.find(s => s.id === entry.semesterId);
+      if (semObj && !c.offered.includes('Catalog') && !c.offered.includes(semObj.term)) {
+        warnings.push(`開講期注意: ${c.id} (${c.title}) は ${c.offered.join('/')} 開講ですが、${semObj.label} に配置されています。`);
+      }
+
+      const bucket = getEffectiveBucket(entry);
+      if (bucket === 'IF_REQ') { ifReq += cr; semBuckets[entry.semesterId].IF += cr; }
+      else if (bucket === 'IF_ELEC') { ifElec += cr; semBuckets[entry.semesterId].IF += cr; }
+      else if (bucket === 'LANG') { lang += cr; semBuckets[entry.semesterId].IF += cr; }
+      else if (bucket === 'PRIMARY') { primary += cr; semBuckets[entry.semesterId].PRIMARY += cr; }
+      else if (bucket === 'SECONDARY') { secondary += cr; semBuckets[entry.semesterId].SECONDARY += cr; }
+      else if (bucket === 'FP_ST') { fpSt += cr; semBuckets[entry.semesterId].FP += cr; }
+      else if (bucket === 'FP_GSE') { fpGse += cr; semBuckets[entry.semesterId].FP += cr; }
+      else if (bucket === 'FP_CV') { fpCv += cr; semBuckets[entry.semesterId].FP += cr; }
+      else { general += cr; semBuckets[entry.semesterId].GENERAL += cr; }
+    });
+
+    // Prerequisite check
+    state.entries.forEach(entry => {
+      if (entry.isMooc) return;
+      const c = COURSE_MAP[entry.courseId];
+      if (c && c.prereq.length > 0) {
+        c.prereq.forEach(reqId => {
+          const reqSem = seenCourses.get(reqId);
+          if (!reqSem) {
+            warnings.push(`前提科目未履修: ${c.id} を履修するには先に ${reqId} の履修が必要です。`);
+          } else if (semOrder[reqSem] >= semOrder[entry.semesterId]) {
+            warnings.push(`履修順序エラー: ${c.id} の前提科目 ${reqId} は、より前の学期に配置してください。`);
+          }
+        });
+      }
+    });
+
+    // Include Wishlist (取りたい授業リスト) credits automatically in totals & category audit
+    let wishTotal = 0;
+    const wishBucketAdd = { IF_REQ: 0, IF_ELEC: 0, LANG: 0, PRIMARY: 0, SECONDARY: 0, FP_ST: 0, FP_GSE: 0, FP_CV: 0, GENERAL: 0 };
+    const wishProjectedSem = {};
+    SEMESTERS.forEach(s => { wishProjectedSem[s.id] = 0; });
+
+    state.wishlist.forEach(item => {
+      const c = COURSE_MAP[item.courseId];
+      if (!c) return;
+      const cr = c.credits || 0;
+      total += cr;
+      wishTotal += cr;
+      const recSem = getRecommendedSemesterForCourse(c);
+      wishProjectedSem[recSem.id] += cr;
+
+      const bucket = getEffectiveBucket({ courseId: item.courseId, isMooc: false, xdTarget: item.xdTarget });
+      if (bucket === 'IF_REQ') { ifReq += cr; wishBucketAdd.IF_REQ += cr; }
+      else if (bucket === 'IF_ELEC') { ifElec += cr; wishBucketAdd.IF_ELEC += cr; }
+      else if (bucket === 'LANG') { lang += cr; wishBucketAdd.LANG += cr; }
+      else if (bucket === 'PRIMARY') { primary += cr; wishBucketAdd.PRIMARY += cr; }
+      else if (bucket === 'SECONDARY') { secondary += cr; wishBucketAdd.SECONDARY += cr; }
+      else if (bucket === 'FP_ST') { fpSt += cr; wishBucketAdd.FP_ST += cr; }
+      else if (bucket === 'FP_GSE') { fpGse += cr; wishBucketAdd.FP_GSE += cr; }
+      else if (bucket === 'FP_CV') { fpCv += cr; wishBucketAdd.FP_CV += cr; }
+      else { general += cr; wishBucketAdd.GENERAL += cr; }
+
+      if (c.biannual === 'confirmed') seenCourses.set(c.id, recSem.id);
+      else if (c.biannual === 'possible' && !seenCourses.has(c.id)) seenCourses.set(c.id, recSem.id);
+    });
+
+    // Alternate-year (biannual) info warnings
+    const biannualInPlan = [];
+    seenCourses.forEach((semId, cid) => {
+      const c = COURSE_MAP[cid];
+      if (c && c.biannual === 'confirmed') biannualInPlan.push(`${c.id}(隔年開講)`);
+      else if (c && c.biannual === 'possible') biannualInPlan.push(`${c.id}(隔年可能性)`);
+    });
+    if (biannualInPlan.length > 0) {
+      warnings.push(`隔年開講の注意: ${biannualInPlan.join('、')} が計画に含まれています。開講年がずれる場合や希望者数により変更される可能性があるため、大学発表の最新開講情報を確認してください。`);
+    }
+
+    // MOOC limits
+    Object.entries(semMooc).forEach(([semId, cr]) => {
+      if (cr > 6) {
+        const semObj = SEMESTERS.find(s => s.id === semId);
+        warnings.push(`MOOC上限超過: ${semObj.label} のMOOC単位が ${cr}単位です（1学期上限6単位）。`);
+      }
+    });
+    if (moocTotal > 12) {
+      warnings.push(`MOOC総単位上限超過: 合計 ${moocTotal}単位です（卒業上限12単位）。`);
+    }
+
+    // Overflow from IF_REQ / IF_ELEC / LANG / PRIMARY / FP into General Electives for 120-cr math
+    const ifReqUsed = Math.min(ifReq, 24);
+    const ifElecUsed = Math.min(ifElec, 8);
+    const langUsed = Math.min(lang, 2);
+    const ifSubtotal = ifReqUsed + ifElecUsed + langUsed;
+    const ifOverflow = (ifReq - ifReqUsed) + (ifElec - ifElecUsed) + (lang - langUsed);
+
+    const primaryUsed = Math.min(primary, 28);
+    const primaryOverflow = primary - primaryUsed;
+
+    const fpSubtotal = Math.min(fpSt, 1) + Math.min(fpGse, 10) + Math.min(fpCv, 9);
+    const fpOverflow = (fpSt - Math.min(fpSt, 1)) + (fpGse - Math.min(fpGse, 10)) + (fpCv - Math.min(fpCv, 9));
+
+    const secTarget = state.secondaryType === 'double' ? 28 : (state.secondaryType === 'minor' ? 16 : 0);
+    const secUsed = Math.min(secondary, secTarget);
+    const secOverflow = secondary - secUsed;
+
+    const generalEffective = general + ifOverflow + primaryOverflow + fpOverflow + secOverflow + secUsed;
+
+    return {
+      total,
+      ifReq, ifElec, lang, ifSubtotal,
+      primary,
+      secondary, secTarget,
+      fpSt, fpGse, fpCv, fpSubtotal,
+      generalEffective,
+      moocTotal,
+      wishTotal,
+      wishBucketAdd,
+      wishProjectedSem,
+      semCredits,
+      semBuckets,
+      warnings
+    };
+  }
+
+  // =========================================================================
+  // 5. UI RENDERING
+  // =========================================================================
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    const colors = type === 'warn'
+      ? 'bg-amber-600 text-white'
+      : type === 'error'
+        ? 'bg-rose-600 text-white'
+        : 'bg-slate-800 text-white';
+    el.className = `${colors} px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium pointer-events-auto transition-opacity duration-300`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('opacity-0');
+      setTimeout(() => el.remove(), 300);
+    }, 2800);
+  }
+
+  function getBiannualBadge(c) {
+    if (c.biannual === 'confirmed') {
+      return '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-semibold" title="教授メールより: 現在隔年（2年に1度）開講。需要数により変動の可能性あり">隔年開講</span>';
+    }
+    if (c.biannual === 'possible') {
+      return '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold" title="2年に1度の開講となる可能性があります">隔年可能性</span>';
+    }
+    return '';
+  }
+
+  function getOfferedBadge(offered) {
+    if (offered.includes('Fall') && offered.includes('Spring')) {
+      return '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Fall/Spring</span>';
+    }
+    if (offered.includes('Fall')) {
+      return '<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[10px] font-semibold">Fall</span>';
+    }
+    if (offered.includes('Spring')) {
+      return '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold">Spring</span>';
+    }
+    return '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Catalog</span>';
+  }
+
+  function getCatBadge(c) {
+    if (c.cat === 'IF_REQ') return '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-semibold">IF 必修</span>';
+    if (c.cat === 'IF_ELEC') return '<span class="px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-800 text-[10px] font-semibold">IF 選択</span>';
+    if (c.cat === 'LANG') return '<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 text-[10px] font-semibold">第2外国語</span>';
+    if (c.cat === 'CERT') return '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">資格認定</span>';
+    if (c.cat === 'XD') return '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-semibold">XD (' + c.majors.join('/') + ')</span>';
+    if (c.cat.startsWith('FP_')) return '<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-semibold">Field Practice</span>';
+    return `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-semibold">${c.majors.join('/')}</span>`;
+  }
+
+  function renderKPIs(audit) {
+    const kpis = [
+      { label: '総単位 (仮含む/120)', val: audit.total, max: 120, color: 'bg-[#4b2884]', sub: audit.wishTotal > 0 ? `うち仮リスト: +${audit.wishTotal}cr` : '' },
+      { label: 'IF 教養 (目標34)', val: audit.ifSubtotal, max: 34, color: 'bg-purple-500', sub: (audit.wishBucketAdd.IF_REQ + audit.wishBucketAdd.IF_ELEC + audit.wishBucketAdd.LANG) > 0 ? `仮含む (+${audit.wishBucketAdd.IF_REQ + audit.wishBucketAdd.IF_ELEC + audit.wishBucketAdd.LANG}cr)` : '' },
+      { label: `主専攻 ${state.primaryMajor} (28)`, val: audit.primary, max: 28, color: 'bg-blue-600', sub: audit.wishBucketAdd.PRIMARY > 0 ? `仮含む (+${audit.wishBucketAdd.PRIMARY}cr)` : '' },
+      { label: 'Field Practice (20)', val: audit.fpSubtotal, max: 20, color: 'bg-teal-600', sub: (audit.wishBucketAdd.FP_ST + audit.wishBucketAdd.FP_GSE + audit.wishBucketAdd.FP_CV) > 0 ? `仮含む (+${audit.wishBucketAdd.FP_ST + audit.wishBucketAdd.FP_GSE + audit.wishBucketAdd.FP_CV}cr)` : '' },
+      {
+        label: state.secondaryType === 'none' ? '一般選択 (38)' : `${state.secondaryMajor} ${state.secondaryType === 'double' ? '第2専攻' : '副専攻'} (${audit.secTarget})`,
+        val: state.secondaryType === 'none' ? audit.generalEffective : audit.secondary,
+        max: state.secondaryType === 'none' ? 38 : audit.secTarget,
+        color: 'bg-indigo-500'
+      },
+      { label: 'MOOC上限 (12)', val: audit.moocTotal, max: 12, color: audit.moocTotal > 12 ? 'bg-rose-500' : 'bg-emerald-500' }
+    ];
+
+    const grid = document.getElementById('kpiGrid');
+    grid.innerHTML = kpis.map(k => {
+      const pct = Math.min(100, Math.round((k.val / (k.max || 1)) * 100));
+      const done = k.label.includes('MOOC') ? k.val <= k.max : k.val >= k.max;
+      return `
+        <div class="rounded-lg border ${done && !k.label.includes('MOOC') ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} p-2.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+            <span class="truncate">${k.label}</span>
+          </div>
+          <div class="flex items-baseline justify-between mb-1">
+            <span class="text-base font-bold text-slate-900">${k.val}<span class="text-xs font-normal text-slate-400">/${k.max}</span></span>
+            <span class="text-[10px] font-semibold ${done && !k.label.includes('MOOC') ? 'text-emerald-700' : 'text-slate-500'}">${pct}%</span>
+          </div>
+          ${k.sub ? `<div class="text-[10px] text-amber-700 font-medium mb-1 truncate">${k.sub}</div>` : ''}
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="${k.color} h-full rounded-full transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const banner = document.getElementById('warningsBanner');
+    if (audit.warnings.length > 0) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = `<div class="font-bold mb-1">履修プランの確認事項 (${audit.warnings.length}件):</div><ul class="list-disc pl-4 space-y-0.5">${audit.warnings.map(w => `<li>${w}</li>`).join('')}</ul>`;
+    } else {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+    }
+  }
+
+  function renderSemesters(audit) {
+    const grid = document.getElementById('semesterGrid');
+    grid.innerHTML = SEMESTERS.map(sem => {
+      const semEntries = state.entries.filter(e => e.semesterId === sem.id);
+      const cr = audit.semCredits[sem.id];
+      const isTarget = state.targetSemester === sem.id;
+      const overload = cr > 20;
+
+      const cardsHtml = semEntries.length === 0
+        ? `<div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg">コースが未登録です</div>`
+        : semEntries.map(entry => {
+            if (entry.isMooc) {
+              return `
+                <div class="group flex items-center justify-between gap-2 p-2 rounded-lg border border-teal-200 bg-teal-50/60 text-xs">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold">MOOC</span>
+                      <span class="font-semibold text-slate-800 truncate">${entry.moocTitle}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="font-bold text-teal-800">${entry.moocCredits}cr</span>
+                    <button data-action="remove" data-uid="${entry.uid}" class="text-slate-400 hover:text-rose-600 font-bold px-1 cursor-pointer" title="削除">&times;</button>
+                  </div>
+                </div>
+              `;
+            }
+            const c = COURSE_MAP[entry.courseId];
+            if (!c) return '';
+            const bucket = getEffectiveBucket(entry);
+            const mismatch = !c.offered.includes('Catalog') && !c.offered.includes(sem.term);
+            const bucketLabel = {
+              IF_REQ: 'IF必修', IF_ELEC: 'IF選択', LANG: '第2外国語',
+              PRIMARY: `主専攻(${state.primaryMajor})`,
+              SECONDARY: `${state.secondaryType === 'double' ? '第2専攻' : '副専攻'}(${state.secondaryMajor})`,
+              FP_ST: 'SV実習', FP_GSE: 'GSE', FP_CV: 'CV', GENERAL: '一般選択'
+            }[bucket] || '一般選択';
+
+            let xdControl = '';
+            if (c.cat === 'XD') {
+              const canP = c.majors.includes(state.primaryMajor);
+              const canS = state.secondaryType !== 'none' && state.secondaryMajor !== state.primaryMajor && c.majors.includes(state.secondaryMajor);
+              if (canP || canS) {
+                xdControl = `
+                  <select data-action="xd-target" data-uid="${entry.uid}" class="mt-1 rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 cursor-pointer">
+                    ${canP ? `<option value="primary" ${entry.xdTarget === 'primary' ? 'selected' : ''}>主専攻(${state.primaryMajor})に算入</option>` : ''}
+                    ${canS ? `<option value="secondary" ${entry.xdTarget === 'secondary' ? 'selected' : ''}>副/第2専攻(${state.secondaryMajor})に算入</option>` : ''}
+                    <option value="general" ${entry.xdTarget === 'general' ? 'selected' : ''}>一般選択に算入</option>
+                  </select>
+                `;
+              }
+            }
+
+            return `
+              <div class="group flex items-start justify-between gap-2 p-2 rounded-lg border ${mismatch ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50/60 hover:bg-white'} transition">
+                <div class="min-w-0 flex-1 cursor-pointer" data-action="detail" data-cid="${c.id}">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-[#4b2884] text-xs">${c.id}</span>
+                    ${entry.completed ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-semibold">取得済</span>' : ''}
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 font-medium">${bucketLabel}</span>
+                    ${getBiannualBadge(c)}
+                    ${mismatch ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-semibold">開講期注意</span>' : ''}
+                  </div>
+                  <div class="text-xs font-medium text-slate-800 truncate mt-0.5">${c.title}</div>
+                  ${xdControl}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="text-xs font-bold text-slate-700">${c.credits}cr</span>
+                  <button data-action="to-wishlist" data-uid="${entry.uid}" class="text-slate-400 hover:text-amber-600 text-[10px] font-semibold px-1 py-0.5 rounded hover:bg-amber-50 cursor-pointer" title="取りたい授業リスト（仮リスト）へ戻す">仮</button>
+                  <button data-action="move-prev" data-uid="${entry.uid}" class="text-slate-400 hover:text-purple-700 text-xs px-1 cursor-pointer" title="前の学期へ">&#8592;</button>
+                  <button data-action="move-next" data-uid="${entry.uid}" class="text-slate-400 hover:text-purple-700 text-xs px-1 cursor-pointer" title="次の学期へ">&#8594;</button>
+                  <button data-action="remove" data-uid="${entry.uid}" class="text-slate-400 hover:text-rose-600 font-bold text-sm px-1 cursor-pointer" title="削除">&times;</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="bg-white rounded-xl border-2 ${isTarget ? 'border-[#4b2884] ring-2 ring-purple-100' : 'border-slate-200'} shadow-sm flex flex-col overflow-hidden transition">
+          <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${sem.term === 'Fall' ? 'bg-orange-100 text-orange-800' : 'bg-sky-100 text-sky-800'}">${sem.term}</span>
+              <h3 class="text-xs sm:text-sm font-bold text-slate-800">${sem.label} <span class="text-slate-400 font-normal">(${sem.short})</span></h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold ${overload ? 'text-rose-600' : 'text-slate-700'}">${cr} 単位</span>
+              <button data-action="select-sem" data-sem="${sem.id}" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer transition ${isTarget ? 'bg-[#4b2884] text-white' : 'bg-white border border-slate-300 text-slate-600 hover:bg-slate-100'}">
+                ${isTarget ? '選択中' : '+ ここに追加'}
+              </button>
+            </div>
+          </div>
+          <div class="p-3 space-y-2 flex-1">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderWishlist() {
+    const grid = document.getElementById('wishlistGrid');
+    const ttWrap = document.getElementById('wishlistTimetable');
+    const stats = document.getElementById('wishlistStats');
+    const card = document.getElementById('wishlistCard');
+    const toggleBtn = document.getElementById('btnToggleWishlistTarget');
+    const btnList = document.getElementById('btnWishViewList');
+    const btnTT = document.getElementById('btnWishViewTimetable');
+    const btnAuto = document.getElementById('btnWishAutoAssign');
+
+    const totalWishCr = state.wishlist.reduce((sum, w) => sum + (COURSE_MAP[w.courseId]?.credits || 0), 0);
+    stats.textContent = `${state.wishlist.length}科目 / ${totalWishCr}単位 (総単位に加算済)`;
+
+    const isWishMode = state.targetSemester === 'WISH';
+    if (isWishMode) {
+      card.classList.add('ring-2', 'ring-amber-300', 'border-amber-500');
+      toggleBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition bg-amber-500 text-white shadow-sm';
+      toggleBtn.textContent = '仮リストに追加中';
+    } else {
+      card.classList.remove('ring-2', 'ring-amber-300', 'border-amber-500');
+      toggleBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition bg-white border border-amber-400 text-amber-900 hover:bg-amber-100';
+      toggleBtn.textContent = '+ まずここに入れるモード';
+    }
+
+    const isTT = state.wishlistView === 'timetable';
+    btnList.className = isTT
+      ? 'px-2 py-1 text-[11px] font-semibold cursor-pointer text-amber-900 hover:bg-amber-50'
+      : 'px-2 py-1 text-[11px] font-semibold cursor-pointer bg-amber-500 text-white';
+    btnTT.className = isTT
+      ? 'px-2 py-1 text-[11px] font-semibold cursor-pointer bg-amber-500 text-white'
+      : 'px-2 py-1 text-[11px] font-semibold cursor-pointer text-amber-900 hover:bg-amber-50';
+
+    grid.classList.toggle('hidden', isTT);
+    ttWrap.classList.toggle('hidden', !isTT);
+    btnAuto.classList.toggle('hidden', !isTT || state.wishlist.length === 0);
+
+    if (state.wishlist.length === 0) {
+      const emptyMsg = `<div class="md:col-span-2 text-center py-4 text-xs text-slate-500">まだ仮リストは空です。「仮リストに追加中」の状態で左の一覧から科目を入れると、ここで推奨タイムテーブルを確認したり各学期に組み分けられます。</div>`;
+      grid.innerHTML = emptyMsg;
+      ttWrap.innerHTML = emptyMsg;
+      return;
+    }
+
+    // List view
+    grid.innerHTML = state.wishlist.map(item => {
+      const c = COURSE_MAP[item.courseId];
+      if (!c) return '';
+      const defaultSem = getRecommendedSemesterForCourse(c);
+      const semOpts = SEMESTERS.map(s => {
+        const match = c.offered.includes('Catalog') || c.offered.includes(s.term);
+        return `<option value="${s.id}" ${s.id === defaultSem.id ? 'selected' : ''}>${s.short}${match ? '' : ' (期外)'}</option>`;
+      }).join('');
+
+      let xdControl = '';
+      if (c.cat === 'XD') {
+        const canP = c.majors.includes(state.primaryMajor);
+        const canS = state.secondaryType !== 'none' && state.secondaryMajor !== state.primaryMajor && c.majors.includes(state.secondaryMajor);
+        if (canP || canS) {
+          xdControl = `
+            <select data-action="wish-xd-target" data-uid="${item.uid}" class="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 cursor-pointer">
+              ${canP ? `<option value="primary" ${item.xdTarget === 'primary' ? 'selected' : ''}>主専攻(${state.primaryMajor})</option>` : ''}
+              ${canS ? `<option value="secondary" ${item.xdTarget === 'secondary' ? 'selected' : ''}>副/第2(${state.secondaryMajor})</option>` : ''}
+              <option value="general" ${item.xdTarget === 'general' ? 'selected' : ''}>一般選択</option>
+            </select>
+          `;
+        }
+      }
+
+      return `
+        <div class="p-2.5 rounded-lg border border-amber-200 bg-amber-50/40 flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1 cursor-pointer" data-action="detail" data-cid="${c.id}">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="font-bold text-xs text-[#4b2884]">${c.id}</span>
+                ${getCatBadge(c)}
+                ${getOfferedBadge(c.offered)}
+                ${getBiannualBadge(c)}
+                ${getOrientationBadge(c)}
+                <span class="text-[10px] text-slate-500">${c.credits}cr / 推奨:${defaultSem.short}</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-800 truncate mt-0.5">${c.title}</div>
+            </div>
+            <button data-action="wish-remove" data-uid="${item.uid}" class="text-slate-400 hover:text-rose-600 font-bold text-sm px-1 cursor-pointer" title="仮リストから削除">&times;</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${xdControl}
+            <select data-role="assign-sem" data-uid="${item.uid}" class="flex-1 min-w-[100px] rounded border border-slate-300 bg-white px-1.5 py-1 text-[11px]">
+              ${semOpts}
+            </select>
+            <button data-action="wish-assign" data-uid="${item.uid}" class="px-2.5 py-1 rounded bg-[#4b2884] hover:bg-[#3b1d6e] text-white text-[11px] font-semibold cursor-pointer">
+              学期へ配置
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Recommended Timetable preview (Year 2-4 focus + any Year 1 if present)
+    const buckets = {};
+    SEMESTERS.forEach(s => { buckets[s.id] = []; });
+    state.wishlist.forEach(item => {
+      const c = COURSE_MAP[item.courseId];
+      if (!c) return;
+      const sem = getRecommendedSemesterForCourse(c);
+      buckets[sem.id].push({ item, c });
+    });
+
+    const showSems = SEMESTERS.filter(s => s.grade >= 2 || buckets[s.id].length > 0);
+    ttWrap.innerHTML = `
+      <div class="text-[11px] text-slate-600 mb-2">仮リストの科目を<strong>推奨学年・開講期</strong>通りに取得した場合の学期別シミュレーションです（既存配置済みの単位数も含めて合計を表示）。</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        ${showSems.map(sem => {
+          const items = buckets[sem.id];
+          const confirmedCr = state.entries.filter(e => e.semesterId === sem.id).reduce((sum, e) => sum + (e.isMooc ? e.moocCredits : (COURSE_MAP[e.courseId]?.credits || 0)), 0);
+          const wishCr = items.reduce((sum, x) => sum + x.c.credits, 0);
+          const projTotal = confirmedCr + wishCr;
+          return `
+            <div class="rounded-lg border ${items.length > 0 ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50/40'} p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between border-b border-slate-200/70 pb-1">
+                <span class="text-[11px] font-bold text-slate-800">${sem.short} <span class="font-normal text-slate-500">(${sem.term})</span></span>
+                <span class="text-[10px] font-bold ${projTotal > 20 ? 'text-rose-600' : 'text-slate-700'}">計 ${projTotal}cr${wishCr > 0 ? ` <span class="text-amber-700">(仮+${wishCr})</span>` : ''}</span>
+              </div>
+              ${items.length === 0
+                ? `<div class="text-[10px] text-slate-400 py-1">仮リスト対象なし</div>`
+                : items.map(({ item, c }) => `
+                  <div class="flex items-center justify-between gap-1 bg-white rounded border border-amber-200 px-1.5 py-1 cursor-pointer hover:border-purple-400" data-action="detail" data-cid="${c.id}">
+                    <div class="min-w-0 flex-1">
+                      <span class="font-bold text-[10px] text-[#4b2884]">${c.id}</span>
+                      <span class="text-[10px] text-slate-700 truncate ml-1">${c.title}</span>
+                    </div>
+                    <span class="text-[10px] font-semibold text-slate-500 shrink-0">${c.credits}cr</span>
+                  </div>
+                `).join('')}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderCatalog() {
+    renderFilterPills();
+    const q = document.getElementById('inputSearch').value.trim().toLowerCase();
+    const semF = document.getElementById('filterSemester').value;
+
+    const scheduledSet = new Set(state.entries.filter(e => !e.isMooc).map(e => e.courseId));
+    const wishlistSet = new Set(state.wishlist.map(w => w.courseId));
+
+    const matchesCategory = (c, cat) => {
+      if (cat === 'IF_REQ') return c.cat === 'IF_REQ';
+      if (cat === 'IF_ELEC') return c.cat === 'IF_ELEC';
+      if (cat === 'LANG') return c.cat === 'LANG' || c.cat === 'CERT';
+      if (['HS', 'NS', 'DA', 'BI'].includes(cat)) return c.majors.includes(cat);
+      if (cat === 'XD') return c.cat === 'XD';
+      if (cat === 'FP') return c.cat.startsWith('FP_');
+      return false;
+    };
+
+    const filtered = COURSES.filter(c => {
+      if (q && !(c.id.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.syllabus.toLowerCase().includes(q))) return false;
+      if (selectedCategories.size > 0) {
+        let hit = false;
+        for (const cat of selectedCategories) {
+          if (matchesCategory(c, cat)) { hit = true; break; }
+        }
+        if (!hit) return false;
+      }
+      if (semF !== 'all') {
+        if (semF === 'Fall' && !c.offered.includes('Fall')) return false;
+        if (semF === 'Spring' && !c.offered.includes('Spring')) return false;
+        if (semF === 'Both' && !(c.offered.includes('Fall') && c.offered.includes('Spring'))) return false;
+        if (semF === 'Catalog' && !c.offered.includes('Catalog')) return false;
+        if (semF === 'Biannual' && !c.biannual) return false;
+      }
+      if (selectedGrades.size > 0 && !selectedGrades.has(String(c.recGrade))) return false;
+      return true;
+    });
+
+    const listEl = document.getElementById('catalogList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">条件に一致するコースが見つかりません。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(c => {
+      const isScheduled = scheduledSet.has(c.id);
+      const isWished = wishlistSet.has(c.id);
+      const stateClass = isScheduled
+        ? 'border-emerald-200 bg-emerald-50/40'
+        : (isWished ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white hover:border-purple-300');
+      const btnClass = isScheduled
+        ? 'bg-emerald-100 text-emerald-800 hover:bg-rose-100 hover:text-rose-800'
+        : (isWished ? 'bg-amber-100 text-amber-900 hover:bg-rose-100 hover:text-rose-800' : (state.targetSemester === 'WISH' ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-[#4b2884] text-white hover:bg-[#3b1d6e]'));
+      const btnLabel = isScheduled
+        ? '配置済 (取消)'
+        : (isWished ? '仮リスト済 (取消)' : (state.targetSemester === 'WISH' ? '+ 仮リスト' : '+ 追加'));
+
+      return `
+        <div class="p-2.5 rounded-lg border ${stateClass} transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1 cursor-pointer" data-action="detail" data-cid="${c.id}">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="font-bold text-xs text-[#4b2884]">${c.id}</span>
+                ${getCatBadge(c)}
+                ${getOfferedBadge(c.offered)}
+                ${getBiannualBadge(c)}
+                ${getOrientationBadge(c)}
+                <span class="text-[10px] text-slate-500 font-medium">${c.credits}cr / ${c.recGrade}年推奨</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-800 leading-snug">${c.title}</div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">${c.easyDesc}</div>
+            </div>
+            <button data-action="add-course" data-cid="${c.id}" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition ${btnClass}" title="${(isScheduled || isWished) ? 'クリックで取り消す' : 'クリックで追加（詳細を押すと学年・単位区分も選択可能）'}">
+              ${btnLabel}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAuditPanel(audit) {
+    const row = (name, val, target, note = '') => {
+      const ok = val >= target;
+      return `
+        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-none">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">${name}</div>
+            ${note ? `<div class="text-[11px] text-slate-500">${note}</div>` : ''}
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-bold ${ok ? 'text-emerald-700' : 'text-amber-700'}">${val} / ${target} 単位</span>
+            <div class="text-[10px] ${ok ? 'text-emerald-600' : 'text-slate-400'}">${ok ? '達成' : `あと ${target - val} 単位`}</div>
+          </div>
+        </div>
+      `;
+    };
+
+    const panel = document.getElementById('panelAudit');
+    panel.innerHTML = `
+      <div class="rounded-lg bg-purple-50/70 border border-purple-200 p-3">
+        <div class="text-xs font-bold text-[#4b2884] mb-1">卒業要件総括 (2025 Cohort)</div>
+        <div class="text-lg font-bold text-slate-900">${audit.total} <span class="text-xs font-normal text-slate-500">/ 120 単位</span></div>
+        <div class="text-[11px] text-slate-600 mt-1">※単位数ベースで判定（1, 2, 4単位科目が混在）。Capstone完了が別途必須。</div>
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">ⓐ Innovation Foundation (34単位)</h4>
+        ${row('IF 必修 (6科目)', audit.ifReq, 24, 'IF101, IF113, IF103, IF111, IF112, IF106')}
+        ${row('IF 選択 (2科目)', audit.ifElec, 8, 'IF114(IF107), IF108, IF109, IF110 から選択')}
+        ${row('第2外国語認定 (2言語)', audit.lang, 2, '母語・英語を除く2言語の資格証明書提出')}
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">ⓑ Primary Major (28単位)</h4>
+        ${row(`${MAJOR_NAMES[state.primaryMajor]} (${state.primaryMajor})`, audit.primary, 28, '*XD科目は1専攻にのみ算入可能')}
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">ⓒ Field Practice (20単位)</h4>
+        ${row('Silicon Valley Immersion (ST803)', audit.fpSt, 1, '2023-2025生は1単位認定')}
+        ${row('Global Study & Engagement (GSE)', audit.fpGse, 10, '5カ国 × 2単位')}
+        ${row('Civic Project (CV)', audit.fpCv, 9, '5カ国（2026春は1cr、2026秋以降2cr）')}
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">ⓓ Others / 一般選択 (38単位)</h4>
+        ${state.secondaryType !== 'none' ? row(`${state.secondaryType === 'double' ? 'Double Major' : 'Minor'} (${state.secondaryMajor})`, audit.secondary, audit.secTarget, '一般選択枠38単位の中に算入') : ''}
+        ${row('一般選択枠 合計 (副専攻・MOOC・自由選択)', audit.generalEffective, 38, `うちMOOC: ${audit.moocTotal} / 12 単位上限`)}
+      </div>
+    `;
+  }
+
+  function renderAnalytics(audit) {
+    const labels = SEMESTERS.map(s => s.short);
+    const dsIF = SEMESTERS.map(s => audit.semBuckets[s.id].IF);
+    const dsPri = SEMESTERS.map(s => audit.semBuckets[s.id].PRIMARY);
+    const dsSec = SEMESTERS.map(s => audit.semBuckets[s.id].SECONDARY);
+    const dsFP = SEMESTERS.map(s => audit.semBuckets[s.id].FP);
+    const dsGen = SEMESTERS.map(s => audit.semBuckets[s.id].GENERAL);
+
+    const ctx = document.getElementById('creditsChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'IF 教養', data: dsIF, backgroundColor: '#7c3aed' },
+          { label: '主専攻', data: dsPri, backgroundColor: '#2563eb' },
+          { label: '副/第2専攻', data: dsSec, backgroundColor: '#6366f1' },
+          { label: 'Field Practice', data: dsFP, backgroundColor: '#0d9488' },
+          { label: '一般選択/MOOC', data: dsGen, backgroundColor: '#94a3b8' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { stacked: true, ticks: { font: { size: 10 } } },
+          y: { stacked: true, beginAtZero: true, title: { display: true, text: '単位数', font: { size: 11 } } }
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+        }
+      }
+    });
+
+    const avg = (audit.total / 8).toFixed(1);
+    const maxSem = Math.max(...Object.values(audit.semCredits));
+    document.getElementById('analyticsSummary').innerHTML = `
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div class="text-[11px] text-slate-500">1学期平均単位</div>
+        <div class="text-base font-bold text-slate-800">${avg} 単位</div>
+      </div>
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div class="text-[11px] text-slate-500">最大負荷学期</div>
+        <div class="text-base font-bold text-slate-800">${maxSem} 単位</div>
+      </div>
+    `;
+  }
+
+  function renderCapstone() {
+    document.getElementById('capStep1').checked = state.capstone.s1;
+    document.getElementById('capStep2').checked = state.capstone.s2;
+    document.getElementById('capStep3').checked = state.capstone.s3;
+    const cnt = [state.capstone.s1, state.capstone.s2, state.capstone.s3].filter(Boolean).length;
+    const badge = document.getElementById('capstoneStatusBadge');
+    if (cnt === 3) {
+      badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+      badge.textContent = '完了 (3/3 ステップ)';
+    } else {
+      badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
+      badge.textContent = `進行中 (${cnt}/3 ステップ)`;
+    }
+  }
+
+  function renderAll() {
+    // Sync controls
+    document.getElementById('selectPrimaryMajor').value = state.primaryMajor;
+    document.getElementById('selectSecondaryType').value = state.secondaryType;
+    document.getElementById('selectSecondaryMajor').value = state.secondaryMajor;
+
+    const secWrap = document.getElementById('secondaryMajorWrap');
+    if (state.secondaryType === 'none') {
+      secWrap.classList.add('opacity-50', 'pointer-events-none');
+    } else {
+      secWrap.classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    const semOptionsOnly = SEMESTERS.map(s => `<option value="${s.id}" ${state.targetSemester === s.id ? 'selected' : ''}>${s.label} (${s.short})</option>`).join('');
+    const wishOption = `<option value="WISH" ${state.targetSemester === 'WISH' ? 'selected' : ''}>取りたい授業リスト (仮リスト・学年未定)</option>`;
+    document.getElementById('selectTargetSemester').innerHTML = wishOption + semOptionsOnly;
+    document.getElementById('moocSemester').innerHTML = semOptionsOnly;
+
+    const audit = computeAudit();
+    renderKPIs(audit);
+    renderWishlist();
+    renderSemesters(audit);
+    renderCatalog();
+    renderAuditPanel(audit);
+    renderAnalytics(audit);
+    renderCapstone();
+    saveState();
+  }
+
+  // =========================================================================
+  // 6. ACTIONS & MODALS
+  // =========================================================================
+  function getDefaultXdTarget(c) {
+    if (c.majors.includes(state.primaryMajor)) return 'primary';
+    if (state.secondaryType !== 'none' && c.majors.includes(state.secondaryMajor)) return 'secondary';
+    return 'general';
+  }
+
+  function addCourseToSemester(courseId, semesterId, forcedXdTarget = null) {
+    const c = COURSE_MAP[courseId];
+    if (!c) return;
+    const inEntries = state.entries.some(e => !e.isMooc && e.courseId === courseId);
+    const inWish = state.wishlist.some(w => w.courseId === courseId);
+
+    // Quick toggle behavior from catalog list when forcedXdTarget is not passed
+    if (forcedXdTarget === null && (inEntries || inWish)) {
+      state.entries = state.entries.filter(e => e.isMooc || e.courseId !== courseId);
+      state.wishlist = state.wishlist.filter(w => w.courseId !== courseId);
+      renderAll();
+      showToast(`${courseId} を履修計画・仮リストから取り消しました。`);
+      return;
+    }
+
+    // Remove existing copy before placing at new destination
+    state.entries = state.entries.filter(e => e.isMooc || e.courseId !== courseId);
+    state.wishlist = state.wishlist.filter(w => w.courseId !== courseId);
+
+    const xdTarget = forcedXdTarget || getDefaultXdTarget(c);
+    if (semesterId === 'WISH') {
+      state.wishlist.push({ uid: uid(), courseId, xdTarget });
+      renderAll();
+      showToast(`${courseId} を「取りたい授業リスト（仮リスト）」に追加しました。`);
+    } else {
+      state.entries.push({ uid: uid(), courseId, semesterId, isMooc: false, xdTarget });
+      renderAll();
+      const semObj = SEMESTERS.find(s => s.id === semesterId);
+      showToast(`${courseId} を ${semObj.label} に配置しました。`);
+    }
+  }
+
+  function getStaticBucketLabel(c) {
+    if (c.cat === 'IF_REQ') return 'Innovation Foundation 必修 (24cr枠)';
+    if (c.cat === 'IF_ELEC') return 'Innovation Foundation 選択 (8cr枠)';
+    if (c.cat === 'LANG') return '第2外国語認定 (2cr枠)';
+    if (c.cat === 'CERT') return '一般選択 / 資格認定';
+    if (c.cat === 'FP_ST') return 'Field Practice: SV Immersion (1cr枠)';
+    if (c.cat === 'FP_GSE') return 'Field Practice: GSE (10cr枠)';
+    if (c.cat === 'FP_CV') return 'Field Practice: Civic Project (9cr枠)';
+    if (c.cat === 'MAJOR') {
+      if (c.majors.includes(state.primaryMajor)) return `主専攻 ${state.primaryMajor} (28cr枠)`;
+      if (state.secondaryType !== 'none' && c.majors.includes(state.secondaryMajor)) {
+        return `${state.secondaryType === 'double' ? 'Double Major' : 'Minor'} ${state.secondaryMajor}`;
+      }
+      return '一般選択 (Others 38cr枠)';
+    }
+    return '一般選択 (Others 38cr枠)';
+  }
+
+  function openCourseModal(courseId) {
+    const c = COURSE_MAP[courseId];
+    if (!c) return;
+    const existingEntry = state.entries.find(e => !e.isMooc && e.courseId === c.id);
+    const existingWish = state.wishlist.find(w => w.courseId === c.id);
+    const isAdded = Boolean(existingEntry || existingWish);
+
+    document.getElementById('modalCourseBadges').innerHTML = `
+      <span class="px-2 py-0.5 rounded bg-[#4b2884] text-white text-[11px] font-bold">${c.id}</span>
+      ${getCatBadge(c)}
+      ${getOfferedBadge(c.offered)}
+      ${getBiannualBadge(c)}
+      ${getOrientationBadge(c)}
+      <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${c.credits} 単位</span>
+    `;
+    document.getElementById('modalCourseTitle').textContent = c.title;
+
+    let biannualNotice = '';
+    if (c.biannual === 'confirmed') {
+      biannualNotice = `
+        <div class="rounded-lg bg-rose-50 border border-rose-200 p-3 text-rose-900">
+          <div class="font-bold mb-0.5">隔年開講（2年に1度）の科目</div>
+          <p class="text-[11px] leading-relaxed">教授の連絡より、この科目は現在<strong>隔年（alternate years）</strong>でのみ開講されています。ただし、履修を希望する学生数によっては変更される可能性があります。</p>
+        </div>
+      `;
+    } else if (c.biannual === 'possible') {
+      biannualNotice = `
+        <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-amber-900">
+          <div class="font-bold mb-0.5">隔年開講となる可能性あり</div>
+          <p class="text-[11px] leading-relaxed">この科目は2年に1度の開講となる可能性があります。履修計画を組む際は、前後の学年での代替履修や最新シラバスを確認してください。</p>
+        </div>
+      `;
+    }
+
+    document.getElementById('modalCourseBody').innerHTML = `
+      <div class="rounded-xl bg-teal-50/80 border border-teal-200 p-3.5">
+        <div class="text-[11px] font-bold text-teal-800 mb-1">わかりやすい解説（初学者向け）</div>
+        <p class="leading-relaxed text-slate-800">${c.easyDesc}</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+        <div class="text-[11px] font-bold text-slate-600 mb-1">専門的な説明（Academic Catalog準拠）</div>
+        <p class="leading-relaxed text-slate-700">${c.desc}</p>
+      </div>
+      <div class="rounded-xl border p-3.5 ${c.orientation && ORIENTATION_META[c.orientation] ? ORIENTATION_META[c.orientation].boxClass : 'bg-indigo-50/70 border-indigo-200 text-indigo-950'}">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-1">
+          <span>応用可能性・進路へのつながり</span>
+          ${getOrientationBadge(c)}
+        </div>
+        <p class="leading-relaxed text-[11.5px]">${c.application}</p>
+      </div>
+      ${biannualNotice}
+      <div class="rounded-lg bg-white border border-slate-200 p-3 space-y-1.5">
+        <div><span class="font-semibold text-slate-600">推奨学年:</span> ${c.recGrade}年生</div>
+        <div><span class="font-semibold text-slate-600">開講・シラバス情報:</span> ${c.syllabus}</div>
+        ${c.prereq.length ? `<div><span class="font-semibold text-rose-700">前提科目:</span> ${c.prereq.join(', ')}</div>` : ''}
+      </div>
+    `;
+
+    const currentDest = existingEntry ? existingEntry.semesterId : (existingWish ? 'WISH' : state.targetSemester);
+    const currentXd = existingEntry ? existingEntry.xdTarget : (existingWish ? existingWish.xdTarget : getDefaultXdTarget(c));
+
+    const destOptions = [
+      `<option value="WISH" ${currentDest === 'WISH' ? 'selected' : ''}>取りたい授業リスト（仮リスト・学年未定）</option>`,
+      ...SEMESTERS.map(s => {
+        const match = c.offered.includes('Catalog') || c.offered.includes(s.term);
+        return `<option value="${s.id}" ${currentDest === s.id ? 'selected' : ''}>${s.label} (${s.short})${match ? ' ◎' : ' (開講期注意)'}</option>`;
+      })
+    ].join('');
+
+    let bucketSelectorHtml = '';
+    if (c.cat === 'XD') {
+      const canP = c.majors.includes(state.primaryMajor);
+      const canS = state.secondaryType !== 'none' && state.secondaryMajor !== state.primaryMajor && c.majors.includes(state.secondaryMajor);
+      bucketSelectorHtml = `
+        <div class="flex-1 min-w-[160px]">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">算入する単位カテゴリー (*XD科目)</label>
+          <select id="modalXdTarget" class="w-full rounded-lg border border-indigo-300 bg-indigo-50/70 px-2 py-1.5 text-xs font-semibold text-indigo-900">
+            ${canP ? `<option value="primary" ${currentXd === 'primary' ? 'selected' : ''}>主専攻 (${state.primaryMajor}) に算入</option>` : ''}
+            ${canS ? `<option value="secondary" ${currentXd === 'secondary' ? 'selected' : ''}>副/第2専攻 (${state.secondaryMajor}) に算入</option>` : ''}
+            <option value="general" ${currentXd === 'general' ? 'selected' : ''}>一般選択 (Others) に算入</option>
+          </select>
+        </div>
+      `;
+    } else {
+      bucketSelectorHtml = `
+        <div class="flex-1 min-w-[160px]">
+          <div class="text-[10px] font-semibold text-slate-500 mb-1">算入される単位カテゴリー</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">${getStaticBucketLabel(c)}</div>
+        </div>
+      `;
+    }
+
+    document.getElementById('modalCourseFooter').innerHTML = `
+      <div class="w-full flex flex-col gap-2.5">
+        <div class="flex flex-wrap gap-2.5">
+          <div class="flex-1 min-w-[180px]">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">追加先（仮リスト または 学年・学期）</label>
+            <select id="modalDestSelect" class="w-full rounded-lg border border-purple-300 bg-white px-2 py-1.5 text-xs font-semibold text-[#4b2884]">
+              ${destOptions}
+            </select>
+          </div>
+          ${bucketSelectorHtml}
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          ${isAdded ? `<button id="btnModalRemove" class="px-3.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-semibold cursor-pointer">計画から取り消す</button>` : ''}
+          <button id="btnModalAdd" class="px-4 py-1.5 rounded-lg bg-[#4b2884] hover:bg-[#3b1d6e] text-white text-xs font-semibold cursor-pointer">${isAdded ? '設定を更新 / 移動する' : 'この設定で追加する'}</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnModalAdd').onclick = () => {
+      const dest = document.getElementById('modalDestSelect').value;
+      const xdSel = document.getElementById('modalXdTarget');
+      const xdVal = xdSel ? xdSel.value : getDefaultXdTarget(c);
+      addCourseToSemester(c.id, dest, xdVal);
+      document.getElementById('courseModal').classList.add('hidden');
+    };
+    const rmBtn = document.getElementById('btnModalRemove');
+    if (rmBtn) {
+      rmBtn.onclick = () => {
+        state.entries = state.entries.filter(e => e.isMooc || e.courseId !== c.id);
+        state.wishlist = state.wishlist.filter(w => w.courseId !== c.id);
+        renderAll();
+        showToast(`${c.id} を取り消しました。`);
+        document.getElementById('courseModal').classList.add('hidden');
+      };
+    }
+    document.getElementById('courseModal').classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // 7. EVENT LISTENERS
+  // =========================================================================
+  document.getElementById('selectPrimaryMajor').addEventListener('change', e => {
+    state.primaryMajor = e.target.value;
+    if (state.secondaryMajor === state.primaryMajor) {
+      const alt = ['BI', 'HS', 'NS', 'DA'].find(m => m !== state.primaryMajor);
+      state.secondaryMajor = alt;
+    }
+    renderAll();
+  });
+
+  document.getElementById('selectSecondaryType').addEventListener('change', e => {
+    state.secondaryType = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('selectSecondaryMajor').addEventListener('change', e => {
+    if (e.target.value === state.primaryMajor) {
+      showToast('副専攻/第2専攻は主専攻と異なる専攻を選択してください。', 'warn');
+    }
+    state.secondaryMajor = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('selectTargetSemester').addEventListener('change', e => {
+    state.targetSemester = e.target.value;
+    syncSemesterFilterToTarget();
+    renderAll();
+  });
+
+  // Tabs
+  const tabs = [
+    ['tabCatalog', 'panelCatalog'],
+    ['tabAudit', 'panelAudit'],
+    ['tabAnalytics', 'panelAnalytics']
+  ];
+  tabs.forEach(([tId, pId]) => {
+    document.getElementById(tId).addEventListener('click', () => {
+      tabs.forEach(([otId, opId]) => {
+        const isMe = otId === tId;
+        document.getElementById(opId).classList.toggle('hidden', !isMe);
+        const btn = document.getElementById(otId);
+        btn.className = isMe
+          ? 'flex-1 py-2.5 text-xs font-semibold text-[#4b2884] border-b-2 border-[#4b2884] bg-white cursor-pointer'
+          : 'flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent cursor-pointer';
+      });
+    });
+  });
+
+  // Filters
+  ['inputSearch', 'filterSemester'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderCatalog);
+    document.getElementById(id).addEventListener('change', renderCatalog);
+  });
+  document.getElementById('filterCategoryPills').addEventListener('click', e => {
+    const btn = e.target.closest('[data-filter-cat]');
+    if (!btn) return;
+    const val = btn.dataset.filterCat;
+    if (selectedCategories.has(val)) selectedCategories.delete(val);
+    else selectedCategories.add(val);
+    renderCatalog();
+  });
+  document.getElementById('filterGradePills').addEventListener('click', e => {
+    const btn = e.target.closest('[data-filter-grade]');
+    if (!btn) return;
+    const val = btn.dataset.filterGrade;
+    if (selectedGrades.has(val)) selectedGrades.delete(val);
+    else selectedGrades.add(val);
+    renderCatalog();
+  });
+  document.getElementById('btnClearCatFilter').addEventListener('click', () => {
+    selectedCategories.clear();
+    renderCatalog();
+  });
+  document.getElementById('btnClearGradeFilter').addEventListener('click', () => {
+    selectedGrades.clear();
+    renderCatalog();
+  });
+
+  // Delegated click handlers for semester grid & catalog list
+  document.getElementById('semesterGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'select-sem') {
+      state.targetSemester = btn.dataset.sem;
+      syncSemesterFilterToTarget();
+      renderAll();
+    } else if (action === 'to-wishlist') {
+      const entry = state.entries.find(x => x.uid === btn.dataset.uid);
+      if (!entry) return;
+      if (entry.isMooc) {
+        showToast('MOOC科目は学期に直接配置してください。', 'warn');
+        return;
+      }
+      state.entries = state.entries.filter(x => x.uid !== entry.uid);
+      if (!state.wishlist.some(w => w.courseId === entry.courseId)) {
+        state.wishlist.push({ uid: uid(), courseId: entry.courseId, xdTarget: entry.xdTarget || 'primary' });
+      }
+      renderAll();
+      showToast(`${entry.courseId} を取りたい授業リスト（仮リスト）へ戻しました。`);
+    } else if (action === 'remove') {
+      state.entries = state.entries.filter(x => x.uid !== btn.dataset.uid);
+      renderAll();
+    } else if (action === 'move-prev' || action === 'move-next') {
+      const entry = state.entries.find(x => x.uid === btn.dataset.uid);
+      if (!entry) return;
+      const idx = SEMESTERS.findIndex(s => s.id === entry.semesterId);
+      const nextIdx = action === 'move-prev' ? idx - 1 : idx + 1;
+      if (nextIdx >= 0 && nextIdx < SEMESTERS.length) {
+        entry.semesterId = SEMESTERS[nextIdx].id;
+        renderAll();
+      }
+    } else if (action === 'detail') {
+      openCourseModal(btn.dataset.cid);
+    }
+  });
+
+  document.getElementById('semesterGrid').addEventListener('change', e => {
+    const sel = e.target.closest('[data-action="xd-target"]');
+    if (!sel) return;
+    const entry = state.entries.find(x => x.uid === sel.dataset.uid);
+    if (entry) {
+      entry.xdTarget = sel.value;
+      renderAll();
+    }
+  });
+
+  document.getElementById('catalogList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'add-course') {
+      addCourseToSemester(btn.dataset.cid, state.targetSemester);
+    } else if (btn.dataset.action === 'detail') {
+      openCourseModal(btn.dataset.cid);
+    }
+  });
+
+  // Capstone checkboxes
+  ['capStep1', 'capStep2', 'capStep3'].forEach((id, i) => {
+    document.getElementById(id).addEventListener('change', e => {
+      state.capstone['s' + (i + 1)] = e.target.checked;
+      renderCapstone();
+      saveState();
+    });
+  });
+
+  // Modals
+  document.getElementById('btnCloseCourseModal').addEventListener('click', () => {
+    document.getElementById('courseModal').classList.add('hidden');
+  });
+  document.getElementById('courseModal').addEventListener('click', e => {
+    if (e.target.id === 'courseModal') document.getElementById('courseModal').classList.add('hidden');
+  });
+
+  document.getElementById('btnOpenMoocModal').addEventListener('click', () => {
+    document.getElementById('moocSemester').value = state.targetSemester === 'Y4S' ? 'Y3S' : state.targetSemester;
+    document.getElementById('moocModal').classList.remove('hidden');
+  });
+  ['btnCloseMoocModal', 'btnCancelMooc'].forEach(id => {
+    document.getElementById(id).addEventListener('click', () => {
+      document.getElementById('moocModal').classList.add('hidden');
+    });
+  });
+  document.getElementById('moocForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const sem = document.getElementById('moocSemester').value;
+    const title = document.getElementById('moocTitle').value.trim();
+    const cr = parseInt(document.getElementById('moocCredits').value, 10);
+    if (!title) return;
+    state.entries.push({ uid: uid(), courseId: 'MOOC', semesterId: sem, isMooc: true, moocTitle: title, moocCredits: cr });
+    document.getElementById('moocTitle').value = '';
+    document.getElementById('moocModal').classList.add('hidden');
+    renderAll();
+    showToast(`MOOC「${title}」(${cr}単位) を追加しました。`);
+  });
+
+  // Top Header Buttons
+  document.getElementById('btnAutoFill').addEventListener('click', () => {
+    state.entries = buildSamplePlan(state.primaryMajor, state.secondaryType, state.secondaryMajor);
+    renderAll();
+    showToast('選択中の専攻設定に基づき、120単位のモデルプランを生成しました。');
+  });
+
+  // Wishlist event listeners
+  document.getElementById('btnWishViewList').addEventListener('click', () => {
+    state.wishlistView = 'list';
+    renderWishlist();
+    saveState();
+  });
+  document.getElementById('btnWishViewTimetable').addEventListener('click', () => {
+    state.wishlistView = 'timetable';
+    renderWishlist();
+    saveState();
+  });
+  document.getElementById('btnWishAutoAssign').addEventListener('click', () => {
+    const items = [...state.wishlist];
+    if (items.length === 0) return;
+    items.forEach(item => {
+      const c = COURSE_MAP[item.courseId];
+      if (!c) return;
+      const sem = getRecommendedSemesterForCourse(c);
+      state.entries.push({ uid: uid(), courseId: item.courseId, semesterId: sem.id, isMooc: false, xdTarget: item.xdTarget });
+    });
+    state.wishlist = [];
+    state.wishlistView = 'list';
+    renderAll();
+    showToast(`仮リストの${items.length}科目を推奨学期へ一括配置しました。`);
+  });
+
+  document.getElementById('btnToggleWishlistTarget').addEventListener('click', () => {
+    state.targetSemester = state.targetSemester === 'WISH' ? 'Y1F' : 'WISH';
+    syncSemesterFilterToTarget();
+    renderAll();
+  });
+
+  document.getElementById('wishlistTimetable').addEventListener('click', e => {
+    const card = e.target.closest('[data-action="detail"]');
+    if (card) openCourseModal(card.dataset.cid);
+  });
+
+  document.getElementById('wishlistGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'detail') {
+      openCourseModal(btn.dataset.cid);
+    } else if (action === 'wish-remove') {
+      state.wishlist = state.wishlist.filter(w => w.uid !== btn.dataset.uid);
+      renderAll();
+    } else if (action === 'wish-assign') {
+      const item = state.wishlist.find(w => w.uid === btn.dataset.uid);
+      if (!item) return;
+      const sel = document.querySelector(`select[data-role="assign-sem"][data-uid="${item.uid}"]`);
+      const targetSem = sel ? sel.value : 'Y2F';
+      addCourseToSemester(item.courseId, targetSem, item.xdTarget);
+    }
+  });
+
+  document.getElementById('wishlistGrid').addEventListener('change', e => {
+    const sel = e.target.closest('[data-action="wish-xd-target"]');
+    if (!sel) return;
+    const item = state.wishlist.find(w => w.uid === sel.dataset.uid);
+    if (item) {
+      item.xdTarget = sel.value;
+      saveState();
+    }
+  });
+
+  document.getElementById('btnClearPlan').addEventListener('click', () => {
+    state.entries = buildYear1CompletedPlan();
+    state.wishlist = [];
+    state.targetSemester = 'WISH';
+    state.capstone = { s1: false, s2: false, s3: false };
+    renderAll();
+    showToast('2年生初期状態（1年次の言語以外取得済み）にリセットしました。');
+  });
+
+  document.getElementById('btnExportJSON').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `taejae_plan_${state.primaryMajor}.json`;
+    a.click();
+    showToast('JSONファイルをダウンロードしました。');
+  });
+
+  document.getElementById('inputImportJSON').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (parsed && Array.isArray(parsed.entries)) {
+          state = { ...state, ...parsed };
+          renderAll();
+          showToast('JSONプランを読み込みました。');
+        } else {
+          showToast('無効なJSONフォーマットです。', 'error');
+        }
+      } catch (err) {
+        showToast('JSONの読み込みに失敗しました。', 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('btnExportCSV').addEventListener('click', () => {
+    const rows = [['Semester', 'Course ID', 'Course Title', 'Category/Bucket', 'Credits', 'Offered Term']];
+    SEMESTERS.forEach(sem => {
+      state.entries.filter(e => e.semesterId === sem.id).forEach(entry => {
+        if (entry.isMooc) {
+          rows.push([sem.label, 'MOOC', entry.moocTitle, 'General Elective (MOOC)', entry.moocCredits, 'Self-paced']);
+        } else {
+          const c = COURSE_MAP[entry.courseId];
+          if (c) {
+            rows.push([sem.label, c.id, c.title, getEffectiveBucket(entry), c.credits, c.offered.join('/')]);
+          }
+        }
+      });
+    });
+    const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `taejae_4year_plan_${state.primaryMajor}.csv`;
+    a.click();
+    showToast('Excel対応CSVファイルをダウンロードしました。');
+  });
+
+  // =========================================================================
+  // 8. INIT
+  // =========================================================================
+  if (!loadState()) {
+    state.entries = buildYear1CompletedPlan();
+    state.targetSemester = 'WISH';
+  }
+  syncSemesterFilterToTarget();
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+{
+  "primaryMajor": "NS",
+  "secondaryType": "double",
+  "secondaryMajor": "DA",
+  "targetSemester": "WISH",
+  "wishlistView": "timetable",
+  "entries": [
+    {
+      "uid": "e_tar8ou3y",
+      "courseId": "IF101",
+      "semesterId": "Y1F",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_r4a4kgk8",
+      "courseId": "IF103",
+      "semesterId": "Y1F",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_tkdq719t",
+      "courseId": "IF111",
+      "semesterId": "Y1F",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_vjlijr8t",
+      "courseId": "IF112",
+      "semesterId": "Y1F",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_0c4r8cmi",
+      "courseId": "GS806",
+      "semesterId": "Y1F",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_2se1pry3",
+      "courseId": "IF113",
+      "semesterId": "Y1S",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_jorez294",
+      "courseId": "IF106",
+      "semesterId": "Y1S",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_ko9cfc5f",
+      "courseId": "IF114",
+      "semesterId": "Y1S",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_t9bvk9vr",
+      "courseId": "IF108",
+      "semesterId": "Y1S",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_rdrg58re",
+      "courseId": "CV806",
+      "semesterId": "Y1S",
+      "isMooc": false,
+      "xdTarget": "general",
+      "completed": true
+    },
+    {
+      "uid": "e_92e554ph",
+      "courseId": "NS200",
+      "semesterId": "Y2F",
+      "isMooc": false,
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_jnksyyv0",
+      "courseId": "DA201",
+      "semesterId": "Y2F",
+      "isMooc": false,
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_onypk4zo",
+      "courseId": "HS200",
+      "semesterId": "Y2F",
+      "isMooc": false,
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_ry6dx67u",
+      "courseId": "NS331",
+      "semesterId": "Y3F",
+      "isMooc": false,
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_ow0pxguu",
+      "courseId": "HS314",
+      "semesterId": "Y3S",
+      "isMooc": false,
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_hbmt69iw",
+      "courseId": "NS202",
+      "semesterId": "Y2S",
+      "isMooc": false,
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_8b0uk7mh",
+      "courseId": "NS221",
+      "semesterId": "Y2S",
+      "isMooc": false,
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_qcsabs77",
+      "courseId": "XD231",
+      "semesterId": "Y2S",
+      "isMooc": false,
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_4ikrceof",
+      "courseId": "XD221",
+      "semesterId": "Y2S",
+      "isMooc": false,
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_uchyh37x",
+      "courseId": "NS311",
+      "semesterId": "Y3F",
+      "isMooc": false,
+      "xdTarget": "primary"
+    }
+  ],
+  "wishlist": [
+    {
+      "uid": "e_zerffqvu",
+      "courseId": "NS312",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_0f9ftwq5",
+      "courseId": "NS322",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_ajz5g04e",
+      "courseId": "NS332",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_l4eh658v",
+      "courseId": "NS411",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_8sp8gtp6",
+      "courseId": "NS421",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_th8srcxb",
+      "courseId": "NS422",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_gpqnbslb",
+      "courseId": "XD222",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_ns7stsbk",
+      "courseId": "XD321",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_20n1rg09",
+      "courseId": "XD401",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_sflr2f40",
+      "courseId": "XD421",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_ppomm8hj",
+      "courseId": "XD422",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_1gitibkw",
+      "courseId": "XD322",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_rm5dnzbn",
+      "courseId": "NS423",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_cua0iix9",
+      "courseId": "NS401",
+      "xdTarget": "primary"
+    },
+    {
+      "uid": "e_lduemr7e",
+      "courseId": "HS211",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_x9h45mj9",
+      "courseId": "HS212",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_ywurise6",
+      "courseId": "HS311",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_6tadckv0",
+      "courseId": "HS312",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_0i0bzi1z",
+      "courseId": "HS313",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_xwa4eye3",
+      "courseId": "HS322",
+      "xdTarget": "general"
+    },
+    {
+      "uid": "e_sj17rlg8",
+      "courseId": "DA321",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_dfec5ilv",
+      "courseId": "DA311",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_q25b1445",
+      "courseId": "DA322",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_4r36i28v",
+      "courseId": "DA333",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_373a18c2",
+      "courseId": "DA411",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_55ay4rpu",
+      "courseId": "DA431",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_2nwib7lp",
+      "courseId": "DA434",
+      "xdTarget": "secondary"
+    },
+    {
+      "uid": "e_poo3ah9m",
+      "courseId": "DA433",
+      "xdTarget": "secondary"
+    }
+  ],
+  "capstone": {
+    "s1": false,
+    "s2": false,
+    "s3": false
+  }
+}
